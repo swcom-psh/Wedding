@@ -155,46 +155,14 @@
     return { thumbs: () => $$('.stamp', box) };
   })();
 
-  // ===== 사진 크게 보기 (핀치 줌 · 더블 탭 줌 · 넘기기 · 끌어서 닫기) =====
+  // ===== 사진 크게 보기 (넘기기 · 끌어서 닫기 · 확대 차단) =====
   const Lightbox = (() => {
     const lb = $('lightbox'), stage = lb.querySelector('.lb-stage'), img = lb.querySelector('img'), count = lb.querySelector('.lb-count');
     let cur = 0, isOpen = false;
 
-    // 줌 및 패닝 상태
-    let scale = 1, panX = 0, panY = 0;
-    let isPinching = false, pinchStartDist = 0, pinchStartScale = 1;
-    let lastTapTime = 0;
-
-    function applyTransform(withTransition = false) {
-      img.style.transition = withTransition ? 'transform .28s cubic-bezier(.22, 1, .36, 1)' : 'none';
-      img.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
-    }
-
-    function resetZoom(withTransition = false) {
-      scale = 1;
-      panX = 0;
-      panY = 0;
-      applyTransform(withTransition);
-    }
-
-    function clampPan() {
-      if (scale <= 1) {
-        panX = 0;
-        panY = 0;
-        return;
-      }
-      const sW = stage.clientWidth;
-      const sH = stage.clientHeight;
-      const maxPanX = Math.max(0, (sW * scale - sW) / 2);
-      const maxPanY = Math.max(0, (sH * scale - sH) / 2);
-      panX = clamp(panX, -maxPanX, maxPanX);
-      panY = clamp(panY, -maxPanY, maxPanY);
-    }
-
     const preload = (i) => { const p = photos[(i + photos.length) % photos.length]; if (p) new Image().src = fullSrc(p); };
 
     function show(i, dir = 0) {
-      resetZoom(false);
       cur = (i + photos.length) % photos.length;
       const src = fullSrc(photos[cur]);
       count.textContent = `${cur + 1} / ${photos.length}`;
@@ -207,7 +175,6 @@
     function open(i, fromEl) {
       if (isOpen) return;
       isOpen = true;
-      resetZoom(false);
       show(i);
       // 누른 썸네일 위치에서 커지듯이 열리게
       if (fromEl) {
@@ -227,7 +194,6 @@
       lb.classList.remove('open');
       lb.setAttribute('aria-hidden', 'true');
       stage.style.transform = ''; lb.style.removeProperty('--bg');
-      resetZoom(false);
       ScrollLock.unlock();
       if (!fromPop && history.state && history.state.lb) history.back();
       const t = Gallery.thumbs()[cur]; if (t) t.focus({ preventScroll: true });
@@ -238,60 +204,34 @@
     lb.querySelector('.lb-prev').addEventListener('click', (e) => { e.stopPropagation(); show(cur - 1, -1); });
     lb.querySelector('.lb-next').addEventListener('click', (e) => { e.stopPropagation(); show(cur + 1, 1); });
 
-    // iOS 사파리 브라우저 기본 확대 제스처 차단 (대신 커스텀 핀치 줌 적용)
+    // iOS 사파리 브라우저 기본 확대 제스처 차단
     ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => {
       lb.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     });
 
-    // 터치 이벤트: 핀치 줌, 더블 탭 확대/축소, 줌 시 패닝, 일반 시 좌우 넘기기 및 아래로 닫기
+    // 터치 이벤트: 한 손가락 좌우 넘기기 및 아래로 끌어 닫기 (두 손가락 핀치 및 확대 차단)
     let touchStartX = 0, touchStartY = 0;
-    let startPanX = 0, startPanY = 0;
     let stageSwipeX = 0, stageSwipeY = 0, isStageDrag = false, stageAxis = '';
 
     stage.addEventListener('touchstart', (e) => {
       if (e.target.closest('button')) return;
 
-      if (e.touches.length === 2) {
-        // 두 손가락 핀치 줌 시작
-        isPinching = true;
+      if (e.touches.length > 1) {
+        e.preventDefault();
         isStageDrag = false;
-        stage.style.transition = 'none';
-        const t0 = e.touches[0], t1 = e.touches[1];
-        pinchStartDist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-        pinchStartScale = scale;
-        startPanX = panX;
-        startPanY = panY;
+        stageSwipeX = 0;
+        stageSwipeY = 0;
+        stageAxis = '';
+        stage.style.transition = '';
+        stage.style.transform = '';
+        lb.style.removeProperty('--bg');
         return;
       }
 
       if (e.touches.length === 1) {
-        const now = Date.now();
         const t = e.touches[0];
-
-        // 더블 탭 확대 / 축소 토글
-        if (now - lastTapTime < 320) {
-          e.preventDefault();
-          lastTapTime = 0;
-          if (scale > 1.1) {
-            resetZoom(true);
-          } else {
-            const rect = stage.getBoundingClientRect();
-            const tapX = t.clientX - rect.left - rect.width / 2;
-            const tapY = t.clientY - rect.top - rect.height / 2;
-            scale = 2.5;
-            panX = -tapX * 1.5;
-            panY = -tapY * 1.5;
-            clampPan();
-            applyTransform(true);
-          }
-          return;
-        }
-        lastTapTime = now;
-
         touchStartX = t.clientX;
         touchStartY = t.clientY;
-        startPanX = panX;
-        startPanY = panY;
         stageSwipeX = 0;
         stageSwipeY = 0;
         stageAxis = '';
@@ -303,14 +243,12 @@
     stage.addEventListener('touchmove', (e) => {
       if (e.target.closest('button')) return;
 
-      if (isPinching && e.touches.length === 2) {
+      if (e.touches.length > 1) {
         e.preventDefault();
-        const t0 = e.touches[0], t1 = e.touches[1];
-        const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-        if (pinchStartDist > 0) {
-          scale = clamp(pinchStartScale * (dist / pinchStartDist), 0.8, 4.5);
-          applyTransform(false);
-        }
+        isStageDrag = false;
+        stage.style.transition = '';
+        stage.style.transform = '';
+        lb.style.removeProperty('--bg');
         return;
       }
 
@@ -319,109 +257,47 @@
         const dx = t.clientX - touchStartX;
         const dy = t.clientY - touchStartY;
 
-        if (scale > 1.08) {
-          // 확대 상태: 사진 내부 패닝 이동
+        if (!stageAxis && Math.hypot(dx, dy) > 8) {
+          stageAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        }
+        if (stageAxis === 'x') {
           e.preventDefault();
-          panX = startPanX + dx;
-          panY = startPanY + dy;
-          clampPan();
-          applyTransform(false);
-        } else {
-          // 기본 1x 배율 상태: 좌우 스와이프 넘기기 또는 아래로 끌어 닫기
-          if (!stageAxis && Math.hypot(dx, dy) > 8) {
-            stageAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-          }
-          if (stageAxis === 'x') {
-            e.preventDefault();
-            stage.style.transform = `translateX(${dx}px)`;
-            stageSwipeX = dx;
-          } else if (stageAxis === 'y' && dy > 0) {
-            e.preventDefault();
-            stage.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy / 1500, .15)})`;
-            lb.style.setProperty('--bg', String(clamp(.92 - dy / 600, .3, .92)));
-            stageSwipeY = dy;
-          }
+          stage.style.transform = `translateX(${dx}px)`;
+          stageSwipeX = dx;
+        } else if (stageAxis === 'y' && dy > 0) {
+          e.preventDefault();
+          stage.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy / 1500, .15)})`;
+          lb.style.setProperty('--bg', String(clamp(.92 - dy / 600, .3, .92)));
+          stageSwipeY = dy;
         }
       }
     }, { passive: false });
 
     const handleTouchEnd = () => {
-      if (isPinching) {
-        isPinching = false;
-        if (scale < 1.08) {
-          resetZoom(true);
-        } else if (scale > 4.0) {
-          scale = 4.0;
-          clampPan();
-          applyTransform(true);
-        } else {
-          clampPan();
-          applyTransform(true);
-        }
+      if (!isStageDrag) return;
+      isStageDrag = false;
+      stage.style.transition = '';
+
+      if (stageAxis === 'x' && Math.abs(stageSwipeX) > 50) {
+        show(cur + (stageSwipeX < 0 ? 1 : -1), stageSwipeX < 0 ? 1 : -1);
+      } else if (stageAxis === 'y' && stageSwipeY > 110) {
+        close();
         return;
       }
-
-      if (isStageDrag) {
-        isStageDrag = false;
-        stage.style.transition = '';
-
-        if (scale <= 1.08) {
-          if (stageAxis === 'x' && Math.abs(stageSwipeX) > 50) {
-            show(cur + (stageSwipeX < 0 ? 1 : -1), stageSwipeX < 0 ? 1 : -1);
-          } else if (stageAxis === 'y' && stageSwipeY > 110) {
-            close();
-            return;
-          }
-          stage.style.transform = '';
-          lb.style.removeProperty('--bg');
-        } else {
-          clampPan();
-          applyTransform(true);
-        }
-      }
+      stage.style.transform = '';
+      lb.style.removeProperty('--bg');
     };
 
     stage.addEventListener('touchend', handleTouchEnd);
     stage.addEventListener('touchcancel', handleTouchEnd);
 
-    // PC 데스크톱 지원: 더블 클릭 확대, 마우스 휠 줌, 마우스 드래그
-    stage.addEventListener('dblclick', (e) => {
-      if (e.target.closest('button')) return;
-      e.preventDefault();
-      if (scale > 1.1) {
-        resetZoom(true);
-      } else {
-        const rect = stage.getBoundingClientRect();
-        const tapX = e.clientX - rect.left - rect.width / 2;
-        const tapY = e.clientY - rect.top - rect.height / 2;
-        scale = 2.5;
-        panX = -tapX * 1.5;
-        panY = -tapY * 1.5;
-        clampPan();
-        applyTransform(true);
-      }
-    });
-
-    stage.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.3 : -0.3;
-      scale = clamp(scale + delta, 1.0, 4.0);
-      if (scale <= 1.05) {
-        resetZoom(true);
-      } else {
-        clampPan();
-        applyTransform(true);
-      }
-    }, { passive: false });
-
-    let mDown = false, mStartX = 0, mStartY = 0, mPanStartX = 0, mPanStartY = 0, mDragX = 0, mDragY = 0, mAxis = '';
+    // PC 데스크톱 지원: 마우스 드래그로 좌우 넘기기 / 아래로 닫기
+    let mDown = false, mStartX = 0, mStartY = 0, mDragX = 0, mDragY = 0, mAxis = '';
     stage.addEventListener('mousedown', (e) => {
       if (e.target.closest('button')) return;
       mDown = true;
       mStartX = e.clientX;
       mStartY = e.clientY;
-      mPanStartX = panX;
-      mPanStartY = panY;
       mDragX = 0;
       mDragY = 0;
       mAxis = '';
@@ -435,18 +311,11 @@
       mDragX = dx;
       mDragY = dy;
 
-      if (scale > 1.08) {
-        panX = mPanStartX + dx;
-        panY = mPanStartY + dy;
-        clampPan();
-        applyTransform(false);
-      } else {
-        if (!mAxis && Math.hypot(dx, dy) > 8) mAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-        if (mAxis === 'x') stage.style.transform = `translateX(${dx}px)`;
-        if (mAxis === 'y' && dy > 0) {
-          stage.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy / 1500, .15)})`;
-          lb.style.setProperty('--bg', String(clamp(.92 - dy / 600, .3, .92)));
-        }
+      if (!mAxis && Math.hypot(dx, dy) > 8) mAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (mAxis === 'x') stage.style.transform = `translateX(${dx}px)`;
+      if (mAxis === 'y' && dy > 0) {
+        stage.style.transform = `translateY(${dy}px) scale(${1 - Math.min(dy / 1500, .15)})`;
+        lb.style.setProperty('--bg', String(clamp(.92 - dy / 600, .3, .92)));
       }
     });
 
@@ -454,20 +323,15 @@
       if (!mDown) return;
       mDown = false;
       stage.style.transition = '';
-      if (scale <= 1.08) {
-        if (mAxis === 'x' && Math.abs(mDragX) > 50) show(cur + (mDragX < 0 ? 1 : -1), mDragX < 0 ? 1 : -1);
-        else if (mAxis === 'y' && mDragY > 110) { close(); return; }
-        stage.style.transform = '';
-        lb.style.removeProperty('--bg');
-      } else {
-        clampPan();
-        applyTransform(true);
-      }
+      if (mAxis === 'x' && Math.abs(mDragX) > 50) show(cur + (mDragX < 0 ? 1 : -1), mDragX < 0 ? 1 : -1);
+      else if (mAxis === 'y' && mDragY > 110) { close(); return; }
+      stage.style.transform = '';
+      lb.style.removeProperty('--bg');
     });
 
-    // 배경 클릭 시 닫기 (확대되지 않은 상태일 때만)
+    // 배경 클릭 시 닫기
     lb.addEventListener('click', (e) => {
-      if ((e.target === lb || e.target === stage) && scale <= 1.08 && !stageSwipeX && !stageSwipeY) {
+      if ((e.target === lb || e.target === stage) && !stageSwipeX && !stageSwipeY) {
         close();
       }
     });
@@ -738,8 +602,11 @@
     // 화살표 버튼 클릭 시 카드 1장 너비만큼 부드럽게 스크롤
     function scrollStep(dir) {
       const firstCard = list.querySelector('.gb-card');
+      const cards = list.querySelectorAll('.gb-card');
       const step = firstCard ? (firstCard.offsetWidth + 14) : 260;
-      list.scrollBy({ left: dir * step, behavior: reduceMotion ? 'auto' : 'smooth' });
+      const curIdx = Math.round(list.scrollLeft / step);
+      const nextIdx = clamp(curIdx + dir, 0, Math.max(0, cards.length - 1));
+      list.scrollTo({ left: nextIdx * step, behavior: reduceMotion ? 'auto' : 'smooth' });
       haptic(10);
     }
     if (prevBtn) prevBtn.addEventListener('click', () => scrollStep(-1));
@@ -747,10 +614,10 @@
     list.addEventListener('scroll', updateNav, { passive: true });
     window.addEventListener('resize', updateNav);
 
-    // 마우스 드래그 및 터치 스와이프로 가로 넘기기
+    // PC 마우스 드래그로 가로 넘기기 (모바일 터치는 브라우저 네이티브 가로 스크롤/스냅 사용)
     let isDown = false, startX = 0, scrollStart = 0, hasDragged = false;
     list.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.gb-del')) return;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.gb-del')) return;
       isDown = true;
       hasDragged = false;
       startX = e.clientX;
@@ -758,7 +625,7 @@
       try { list.setPointerCapture(e.pointerId); } catch (_) {}
     });
     list.addEventListener('pointermove', (e) => {
-      if (!isDown) return;
+      if (!isDown || e.pointerType !== 'mouse') return;
       const dist = e.clientX - startX;
       if (Math.abs(dist) > 5) {
         hasDragged = true;
@@ -771,6 +638,7 @@
       isDown = false;
       list.classList.remove('dragging');
       try { list.releasePointerCapture(e.pointerId); } catch (_) {}
+      setTimeout(() => { hasDragged = false; }, 0);
     };
     list.addEventListener('pointerup', endDrag);
     list.addEventListener('pointercancel', endDrag);
@@ -964,24 +832,23 @@
   })();
 
   fadeInImages();
-  // 모바일 청첩장 본문 페이지의 전체 화면 확대/축소(핀치 줌 및 더블 탭 확대) 차단
-  // (갤러리 라이트박스 #lightbox 내부의 사진 확대만 독립적으로 허용)
+  // 모바일 청첩장 전체(본문 및 갤러리 라이트박스 포함) 확대/축소(핀치 줌 및 더블 탭 확대) 완전 차단
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
     document.addEventListener(type, (e) => {
-      if (!e.target.closest('#lightbox')) e.preventDefault();
+      e.preventDefault();
     }, { passive: false });
   });
 
-  // 두 손가락 터치(핀치) 시작 즉시 차단
+  // 두 손가락 이상 터치(핀치) 시작 즉시 차단
   document.addEventListener('touchstart', (e) => {
-    if (e.touches && e.touches.length > 1 && !e.target.closest('#lightbox')) {
+    if (e.touches && e.touches.length > 1) {
       e.preventDefault();
     }
   }, { passive: false });
 
-  // 두 손가락 터치 이동(핀치 줌 제스처) 차단
+  // 두 손가락 이상 터치 이동(핀치 줌 제스처) 차단
   document.addEventListener('touchmove', (e) => {
-    if (e.touches && e.touches.length > 1 && !e.target.closest('#lightbox')) {
+    if (e.touches && e.touches.length > 1) {
       e.preventDefault();
     }
   }, { passive: false });
@@ -991,7 +858,7 @@
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
     if (now - lastTouchEndTime <= 300) {
-      if (!e.target.closest('#lightbox, input, textarea, button, a, label')) {
+      if (!e.target.closest('input, textarea, select, button, a, label, summary')) {
         e.preventDefault();
       }
     }
@@ -1000,7 +867,7 @@
 
   // PC/트랙패드 Ctrl+휠 확대 차단
   document.addEventListener('wheel', (e) => {
-    if (e.ctrlKey && !e.target.closest('#lightbox')) {
+    if (e.ctrlKey) {
       e.preventDefault();
     }
   }, { passive: false });

@@ -24,12 +24,12 @@
 
 html {
   scroll-behavior: smooth;
-  touch-action: pan-y
+  touch-action: pan-x pan-y
 }
 
 body {
   word-break: keep-all;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   background: #2a0a10;
   font-family: var(--serif);
   color: var(--ink);
@@ -48,7 +48,7 @@ img {
   position: relative;
   overflow: hidden;
   box-shadow: 0 0 40px rgba(0, 0, 0, .4);
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 
 .sec {
@@ -870,7 +870,7 @@ html {
 button,
 a,
 summary {
-  touch-action: manipulation
+  touch-action: pan-x pan-y
 }
 
 /* 누르는 느낌 */
@@ -936,6 +936,7 @@ button.stamp {
   display: block;
   width: 100%;
   cursor: pointer;
+  touch-action: pan-y;
   transition: transform var(--dur-fast) var(--ease)
 }
 
@@ -1040,7 +1041,8 @@ button.stamp:active {
   border-radius: 50%;
   font-size: 28px;
   line-height: 1;
-  cursor: pointer
+  cursor: pointer;
+  touch-action: pan-x pan-y
 }
 
 #lightbox .lb-close {
@@ -1231,15 +1233,17 @@ body.locked {
   gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   margin: 0;
-  padding: 18px 24px 26px;
+  padding: 18px 20% 26px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .gb-list.dragging {
@@ -1253,10 +1257,11 @@ body.locked {
 }
 
 .gb-list .gb-card {
-  flex: 0 0 66%;
+  flex: 0 0 100%;
   scroll-snap-align: center;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* 방명록 좌우 화살표 버튼 */
@@ -1329,8 +1334,6 @@ body.locked {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  backface-visibility: hidden;
-  transform-style: preserve-3d;
 }
 
 .gb-card.lace {
