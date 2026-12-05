@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>종이 청첩장 디자인 & 편집기 (105mm x 155mm)</title>
+  
+  <!-- Web Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,600&family=Gowun+Batang:wght@400;700&family=Maru+Buri:wght@300;400;600&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Local & CDN Kyobo handwriting font */
+    @font-face {
+      font-family: 'KyoboHandwriting2022khn';
+      src: url('fonts/KyoboHandwriting2022khn.woff2') format('woff2'),
+           url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KyoboHandwriting2022khn.woff2') format('woff2');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-desk: #ECE8E1;
+      --card-bg: #FAF8F4;
+      --ink-dark: #282624;
+      --ink-med: #55504C;
+      --ink-light: #918C86;
+      --border-soft: #DED9D2;
+      --accent: #8E7A6B;
+      --primary: #3B3835;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Gowun Batang', -apple-system, sans-serif;
+      background: var(--bg-desk);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top navigation bar */
+    .top-bar {
+      background: #FFFFFF;
+      border-bottom: 1px solid #DFDBD3;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+
+    .top-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .top-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--primary);
+    }
+
+    .top-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: #F3EFE8;
+      color: #7A6F64;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .btn-secondary {
+      background: #F4EFEB;
+      color: #4A4540;
+      border-color: #D6D0C5;
+    }
+    .btn-secondary:hover {
+      background: #EAE3D9;
+    }
+
+    .btn-primary {
+      background: #2D2A28;
+      color: #FFFFFF;
+    }
+    .btn-primary:hover {
+      background: #151413;
+    }
+
+    .btn-accent {
+      background: #7D6B5D;
+      color: #FFFFFF;
+    }
+    .btn-accent:hover {
+      background: #68574A;
+    }
+
+    /* Main container */
+    .app-layout {
+      flex: 1;
+      display: flex;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+
+    /* Left: Workspace & Preview */
+    .preview-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 30px;
+      align-items: center;
+      background: radial-gradient(circle at center, #F4F0E8 0%, #E8E3DA 100%);
+    }
+
+    .preview-toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: 30px;
+      border: 1px solid #DFD9CE;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+    }
+
+    .view-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #6C665F;
+      font-family: inherit;
+    }
+
+    .view-btn.active {
+      background: #3B3835;
+      color: white;
+    }
+
+    /* Cards display container */
+    .cards-row {
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+      perspective: 1000px;
+    }
+
+    .card-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6D6861;
+      letter-spacing: 1px;
+    }
+
+    /* Card physical size: 105mm x 155mm (Screen display: 420px x 620px) */
+    .paper-card {
+      width: 420px;
+      height: 620px;
+      background: var(--card-bg);
+      border-radius: 2px;
+      position: relative;
+      box-shadow: 0 15px 35px rgba(50, 45, 40, 0.12), 0 3px 10px rgba(0,0,0,0.06);
+      padding: 30px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      border: 1px solid #ECE7DF;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      user-select: none;
+    }
+
+    .paper-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: radial-gradient(rgba(0,0,0,0.02) 1px, transparent 0);
+      background-size: 8px 8px;
+      pointer-events: none;
+    }
+
+    /* Editable Text Fields */
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 3px;
+      transition: background 0.2s, box-shadow 0.2s;
+      cursor: text;
+      user-select: text;
+    }
+
+    [contenteditable="true"]:hover {
+      background: rgba(142, 122, 107, 0.1);
+      box-shadow: 0 0 0 2px rgba(142, 122, 107, 0.3);
+    }
+
+    [contenteditable="true"]:focus {
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* Front Card Styles */
+    .front-type-b {
+      text-align: center;
+    }
+
+    .front-top-subtitle {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 13px;
+      letter-spacing: 5px;
+      color: var(--ink-med);
+      margin-top: 15px;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .front-photo-frame {
+      width: 200px;
+      height: 275px;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+      position: relative;
+      background: #F0ECE4;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+      margin: 15px 0 10px 0;
+    }
+
+    .front-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.3s;
+    }
+
+    /* Photo filter presets */
+    .filter-bw {
+      filter: grayscale(100%) contrast(110%) sepia(10%);
+    }
+
+    .filter-warm {
+      filter: sepia(20%) saturate(105%) contrast(102%);
+    }
+
+    .filter-none {
+      filter: none;
+    }
+
+    .front-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 20px;
+    }
+
+    .front-names {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: var(--ink-dark);
+      line-height: 1.35;
+    }
+
+    .front-date {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      color: var(--ink-med);
+      margin-top: 6px;
+    }
+
+    .front-venue {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--ink-light);
+    }
+
+    /* Front Type A (Monogram) specifics */
+    .front-type-a .front-photo-frame {
+      width: 195px;
+      height: 265px;
+      margin-top: 10px;
+      margin-bottom: 5px;
+    }
+
+    .monogram-badge {
+      width: 48px;
+      height: 64px;
+      border: 1.5px solid var(--ink-light);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: 5px 0;
+    }
+    .monogram-badge::after {
+      content: "";
+      position: absolute;
+      top: 3px; left: 3px; right: 3px; bottom: 3px;
+      border: 1px solid var(--border-soft);
+      border-radius: 50%;
+    }
+    .monogram-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--ink-dark);
+    }
+
+    .mono-date-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 12px;
+      color: var(--ink-med);
+    }
+    .mono-date-row .line {
+      width: 25px;
+      height: 1px;
+      background: var(--border-soft);
+    }
+
+    .mono-names-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 15px;
+      color: var(--ink-dark);
+      margin-top: 2px;
+    }
+    .mono-names-row em {
+      font-size: 11px;
+      color: var(--ink-light);
+      font-style: italic;
+    }
+
+    .mono-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px;
+      font-style: italic;
+      color: var(--ink-med);
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+
+    /* Back Card Styles */
+    .back-card {
+      text-align: center;
+      padding: 36px 26px 24px;
+    }
+
+    .back-header {
+      margin-bottom: 12px;
+    }
+
+    .back-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1.4;
+      color: var(--ink-dark);
+    }
+
+    .back-divider {
+      width: 24px;
+      height: 1px;
+      background: var(--border-soft);
+      margin: 12px auto;
+    }
+
+    .back-body {
+      font-size: 11.5px;
+      line-height: 1.85;
+      color: var(--ink-dark);
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+    }
+
+    .back-body p {
+      margin: 1px 0;
+    }
+
+    .back-body-gap {
+      height: 10px;
+    }
+
+    .back-parents {
+      font-size: 12px;
+      line-height: 1.8;
+      letter-spacing: 0.5px;
+      color: var(--ink-dark);
+      margin: 6px 0;
+    }
+
+    .back-parents-names {
+      font-weight: 700;
+    }
+
+    .back-details {
+      margin-top: 6px;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-dark);
+    }
+
+    .back-address {
+      font-size: 9.5px;
+      color: var(--ink-med);
+      margin-top: 2px;
+    }
+
+    .back-qr-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid #ECE7DF;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .back-qr-img {
+      width: 50px;
+      height: 50px;
+      border-radius: 2px;
+    }
+
+    .back-qr-text {
+      text-align: left;
+      font-size: 9px;
+      line-height: 1.45;
+      color: var(--ink-med);
+    }
+
+    .back-qr-title {
+      font-weight: 700;
+      color: var(--ink-dark);
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    .back-footer-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: #A8A29A;
+      margin-top: 4px;
+    }
+
+    /* Right: Control Sidebar */
+    .editor-sidebar {
+      width: 440px;
+      background: #FFFFFF;
+      border-left: 1px solid #DFDBD3;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.02);
+    }
+
+    .tabs-header {
+      display: flex;
+      border-bottom: 1px solid #EDE8E0;
+      background: #FAF8F5;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 14px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7A746D;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .tab-content {
+      padding: 24px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4A4642;
+      margin-bottom: 8px;
+      display: block;
+      letter-spacing: -0.2px;
+    }
+
+    .form-hint {
+      font-size: 11px;
+      color: #948E87;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .segmented-control {
+      display: flex;
+      gap: 6px;
+      background: #F3EFE9;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .segment-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6C665F;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .segment-btn.active {
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+
+    /* Photo selection gallery */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .photo-thumb {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      position: relative;
+    }
+
+    .photo-thumb.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(142, 122, 107, 0.4);
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-upload-box {
+      margin-top: 10px;
+      border: 2px dashed #D6D0C5;
+      padding: 14px;
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      background: #FAF8F5;
+      transition: all 0.2s;
+    }
+
+    .file-upload-box:hover {
+      border-color: var(--accent);
+      background: #F5EFE8;
+    }
+
+    .file-upload-box input {
+      display: none;
+    }
+
+    .text-input, textarea, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #D6D0C5;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink-dark);
+      background: #FFFFFF;
+    }
+
+    .text-input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(142, 122, 107, 0.2);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+      line-height: 1.5;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+    }
+    .slider-val {
+      font-size: 11px;
+      color: #6C665F;
+      width: 38px;
+      text-align: right;
+    }
+
+    /* Print media styling: 105mm x 155mm 규격 */
+    @page {
+      size: 105mm 155mm;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .top-bar, .editor-sidebar, .preview-toolbar, .card-label {
+        display: none !important;
+      }
+      .preview-pane {
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        overflow: visible !important;
+      }
+      .cards-row {
+        gap: 0 !important;
+        display: block !important;
+      }
+      .card-wrapper {
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .paper-card {
+        width: 105mm !important;
+        height: 155mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        page-break-after: always !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 8mm 6mm !important;
+      }
+      .paper-card:last-child {
+        page-break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="top-title">
+      <h1>종이 청첩장 디자인 & 편집 스튜디오</h1>
+      <span class="top-badge">105mm × 155mm (봉투 110×160 규격)</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-secondary" onclick="exportPNG('front')">앞면 PNG 다운로드 (300 DPI)</button>
+      <button class="btn btn-secondary" onclick="exportPNG('back')">뒷면 PNG 다운로드 (300 DPI)</button>
+      <button class="btn btn-primary" onclick="window.print()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        인쇄 / PDF 저장 (105×155mm)
+      </button>
+    </div>
+  </header>
+
+  <!-- Application Layout -->
+  <div class="app-layout">
+    
+    <!-- Left: Preview Canvas -->
+    <main class="preview-pane">
+      <div class="preview-toolbar">
+        <button class="view-btn active" onclick="switchView('both')">앞면 + 뒷면 함께 보기</button>
+        <button class="view-btn" onclick="switchView('front')">앞면만 크게 보기</button>
+        <button class="view-btn" onclick="switchView('back')">뒷면만 크게 보기</button>
+      </div>
+
+      <div class="cards-row" id="cardsContainer">
+        
+        <!-- FRONT CARD -->
+        <div class="card-wrapper" id="wrapFront">
+          <div class="card-label">FRONT (앞면)</div>
+          <div class="paper-card front-type-b" id="cardFront">
+            
+            <!-- TYPE B Elements -->
+            <div id="frontTypeB">
+              <div class="front-top-subtitle" id="elFrontSubtitle" contenteditable="true">OUR WEDDING DAY</div>
+              
+              <div class="front-photo-frame" onclick="openPhotoPicker()">
+                <img id="frontPhotoImg" src="img/gallery/17.jpg" class="filter-bw" alt="Wedding Couple">
+              </div>
+
+              <div class="front-bottom">
+                <div class="front-names" id="elFrontNames" contenteditable="true">
+                  PARK SANGHYUN<br>LEE GAKYUNG
+                </div>
+                <div class="front-date" id="elFrontDate" contenteditable="true">
+                  February 13, 2027  Sat  12:10 PM
+                </div>
+                <div class="front-venue" id="elFrontVenue" contenteditable="true">
+                  Villa de Amor Wonju, Le Bleu Ciel Hall
+                </div>
+              </div>
+            </div>
+
+            <!-- TYPE A Elements (Monogram) -->
+            <div id="frontTypeA" style="display: none; width: 100%; height: 100%; display: none; flex-direction: column; align-items: center; justify-content: space-between;">
+              <div class="front-photo-frame" onclick="openPhotoPicker()" style="margin-top: 10px;">
+                <img id="frontPhotoImgA" src="img/gallery/20.jpg" class="filter-bw" alt="Wedding Couple">
+              </div>
+
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 10px;">
+                <div class="monogram-badge">
+                  <div class="monogram-text">S & G</div>
+                </div>
+
+                <div class="mono-date-row">
+                  <span>2027</span>
+                  <span class="line"></span>
+                  <span>02.13</span>
+                </div>
+
+                <div class="mono-names-row">
+                  <span id="elMonoGroom" contenteditable="true">Sanghyun</span>
+                  <em>The marriage of</em>
+                  <span id="elMonoBride" contenteditable="true">Gakyung</span>
+                </div>
+
+                <div class="mono-quote" contenteditable="true">
+                  It would be an honor if you could come<br>and celebrate our wedding.
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- BACK CARD -->
+        <div class="card-wrapper" id="wrapBack">
+          <div class="card-label">BACK (뒷면)</div>
+          <div class="paper-card back-card" id="cardBack">
+            
+            <div class="back-header">
+              <div class="back-title" id="elBackTitle" contenteditable="true">
+                상현 그리고 가경<br>결혼합니다.
+              </div>
+              <div class="back-divider"></div>
+            </div>
+
+            <div class="back-body" id="elBackBody" contenteditable="true">
+              <p>처음 한눈에 반했던 순간부터</p>
+              <p>그동안 쌓아왔던 기억과 추억들</p>
+              <p>그리고 앞으로 그려나갈 미래까지</p>
+              <p>평생을 친구이자 부부, 그리고 가족으로</p>
+              <p>함께 걸어가고자 합니다.</p>
+              <div class="back-body-gap"></div>
+              <p>사랑하는 사람과 평생을 약속하는 시작의 날,</p>
+              <p>귀한 걸음으로 함께해 주시어 축복해 주세요.</p>
+            </div>
+
+            <div class="back-divider"></div>
+
+            <div class="back-parents" id="elBackParents" contenteditable="true">
+              <p>박금용 · 손선미 의 장남 <span class="back-parents-names">상현</span></p>
+              <p>이종봉 · 문태숙 의 장녀 <span class="back-parents-names">가경</span></p>
+            </div>
+
+            <div class="back-details" id="elBackDetails" contenteditable="true">
+              <p style="font-weight: 600;">2027년 2월 13일 토요일 오후 12시 10분</p>
+              <p>원주 빌라드아모르 르블루씨엘홀</p>
+              <div class="back-address">강원특별자치도 원주시 견훤로 37</div>
+            </div>
+
+            <!-- QR Section -->
+            <div class="back-qr-box">
+              <img src="img/qr_mobile.png" class="back-qr-img" alt="Mobile QR">
+              <div class="back-qr-text">
+                <div class="back-qr-title">모바일 청첩장 안내</div>
+                <div>휴대폰 카메라로 QR코드를 스캔하시면<br>모바일 청첩장(오시는 길 및 안내)으로 연결됩니다.</div>
+              </div>
+            </div>
+
+            <div class="back-footer-brand">SANGHYUN & GAKYUNG</div>
+
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Right: Settings Sidebar -->
+    <aside class="editor-sidebar">
+      
+      <!-- Tabs -->
+      <div class="tabs-header">
+        <button class="tab-btn active" onclick="switchTab('design')">디자인 & 사진</button>
+        <button class="tab-btn" onclick="switchTab('text')">문구 편집</button>
+        <button class="tab-btn" onclick="switchTab('font')">폰트 & 간격</button>
+      </div>
+
+      <!-- TAB 1: 디자인 & 사진 -->
+      <div class="tab-content active" id="tab-design">
+        
+        <div class="form-group">
+          <label class="form-label">디자인 템플릿 스타일</label>
+          <div class="segmented-control">
+            <button class="segment-btn active" id="btnTypeB" onclick="setTemplate('B')">Type B (에디토리얼)</button>
+            <button class="segment-btn" id="btnTypeA" onclick="setTemplate('A')">Type A (모노그램)</button>
+          </div>
+          <div class="form-hint">Type B는 pie.co.kr 감성의 미니멀 타이포, Type A는 eer studio 감성의 모노그램 엠블럼입니다.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">사진 색감 필터</label>
+          <div class="segmented-control">
+            <button class="segment-btn active" id="btnFilterBW" onclick="setPhotoFilter('bw')">클래식 흑백</button>
+            <button class="segment-btn" id="btnFilterWarm" onclick="setPhotoFilter('warm')">따뜻한 필름</button>
+            <button class="segment-btn" id="btnFilterNone" onclick="setPhotoFilter('none')">원본 컬러</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">웨딩 사진 선택</label>
+          <div class="photo-grid">
+            <div class="photo-thumb active" onclick="selectPhoto('img/gallery/17.jpg', this)">
+              <img src="img/gallery/17.jpg" alt="17">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/20.jpg', this)">
+              <img src="img/gallery/20.jpg" alt="20">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/01.jpg', this)">
+              <img src="img/gallery/01.jpg" alt="01">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/04.jpg', this)">
+              <img src="img/gallery/04.jpg" alt="04">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/08.jpg', this)">
+              <img src="img/gallery/08.jpg" alt="08">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/09.jpg', this)">
+              <img src="img/gallery/09.jpg" alt="09">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/14.jpg', this)">
+              <img src="img/gallery/14.jpg" alt="14">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/05.jpg', this)">
+              <img src="img/gallery/05.jpg" alt="05">
+            </div>
+          </div>
+
+          <label class="file-upload-box" for="localPhotoInput">
+            <input type="file" id="localPhotoInput" accept="image/*" onchange="handleLocalPhoto(this)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <div style="font-size: 12px; font-weight: 600; color: #5C564F;">내 컴퓨터에서 사진 불러오기</div>
+            <div class="form-hint">클릭하거나 사진 파일을 여기에 끌어다 놓으세요</div>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">사진 세로 크기 조절</label>
+          <div class="slider-row">
+            <input type="range" id="sliderPhotoH" min="230" max="320" value="275" oninput="adjustPhotoSize(this.value)">
+            <span class="slider-val" id="valPhotoH">275px</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: 문구 편집 -->
+      <div class="tab-content" id="tab-text">
+        <div class="form-group">
+          <label class="form-label">카드 텍스트 직접 수정 안내</label>
+          <div class="form-hint" style="background: #F8F5F0; padding: 10px; border-radius: 6px; border: 1px solid #ECE7DE;">
+            💡 <strong>꿀팁:</strong> 왼쪽 미리보기 카드에 보이는 <strong>모든 글씨를 마우스로 직접 클릭</strong>해서 키보드로 바로 타이핑하고 수정하실 수 있습니다!
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">앞면 상단 영문 문구</label>
+          <input type="text" class="text-input" id="inpFrontSubtitle" value="OUR WEDDING DAY" oninput="syncText('elFrontSubtitle', this.value)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">앞면 영문 이름</label>
+          <textarea class="text-input" id="inpFrontNames" rows="2" oninput="syncTextHTML('elFrontNames', this.value)">PARK SANGHYUN&#10;LEE GAKYUNG</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">앞면 일시 & 장소</label>
+          <input type="text" class="text-input" id="inpFrontDate" value="February 13, 2027  Sat  12:10 PM" oninput="syncText('elFrontDate', this.value)" style="margin-bottom: 6px;">
+          <input type="text" class="text-input" id="inpFrontVenue" value="Villa de Amor Wonju, Le Bleu Ciel Hall" oninput="syncText('elFrontVenue', this.value)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 상단 제목</label>
+          <textarea class="text-input" id="inpBackTitle" rows="2" oninput="syncTextHTML('elBackTitle', this.value)">상현 그리고 가경&#10;결혼합니다.</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 초대 인사말 (시/메시지)</label>
+          <textarea class="text-input" id="inpBackBody" rows="7" oninput="syncTextBody(this.value)">처음 한눈에 반했던 순간부터
+그동안 쌓아왔던 기억과 추억들
+그리고 앞으로 그려나갈 미래까지
+평생을 친구이자 부부, 그리고 가족으로
+함께 걸어가고자 합니다.
+
+사랑하는 사람과 평생을 약속하는 시작의 날,
+귀한 걸음으로 함께해 주시어 축복해 주세요.</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 부모님 성함</label>
+          <textarea class="text-input" id="inpBackParents" rows="2" oninput="syncTextParents(this.value)">박금용 · 손선미 의 장남 상현&#10;이종봉 · 문태숙 의 장녀 가경</textarea>
+        </div>
+
+      </div>
+
+      <!-- TAB 3: 폰트 & 서체 -->
+      <div class="tab-content" id="tab-font">
+        
+        <div class="form-group">
+          <label class="form-label">뒷면 한글 서체</label>
+          <select id="selKoreanFont" onchange="changeKoreanFont(this.value)">
+            <option value="'Gowun Batang', serif">고운 바탕 (단정하고 고급스러운 클래식)</option>
+            <option value="'KyoboHandwriting2022khn', cursive">교보손글씨 2022 (모바일 청첩장 동일 손글씨)</option>
+            <option value="'Maru Buri', serif">마루 부리 (정갈한 현대적 명조)</option>
+            <option value="'Nanum Myeongjo', serif">나눔명조</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">앞면 영문 서체</label>
+          <select id="selEnglishFont" onchange="changeEnglishFont(this.value)">
+            <option value="'Cormorant Garamond', serif">Cormorant Garamond (우아한 하이엔드 세리프)</option>
+            <option value="'Cinzel', serif">Cinzel (로마 클래식 대문자)</option>
+            <option value="'Montserrat', sans-serif">Montserrat (모던 미니멀 산세리프)</option>
+            <option value="'Playfair Display', serif">Playfair Display (감성 에디토리얼)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">용지 배경 색상 톤</label>
+          <div class="segmented-control">
+            <button class="segment-btn active" onclick="setPaperBg('#FAF8F4')">내추럴 웜화이트</button>
+            <button class="segment-btn" onclick="setPaperBg('#F6F2EC')">앤틱 크림</button>
+            <button class="segment-btn" onclick="setPaperBg('#FFFFFF')">순백색</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 30px;">
+          <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="resetDefaults()">
+            기본값으로 되돌리기
+          </button>
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- Include html2canvas for 300 DPI PNG export -->
+  <script src="tools/html2canvas.min.js"></script>
+
+  <script>
+    // State
+    let currentTemplate = 'A'; window.addEventListener('DOMContentLoaded', () => setTemplate('A'));
+    let currentFilter = 'bw';
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      
+      event.target.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+    }
+
+    function switchView(mode) {
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const front = document.getElementById('wrapFront');
+      const back = document.getElementById('wrapBack');
+
+      if (mode === 'both') {
+        front.style.display = 'flex';
+        back.style.display = 'flex';
+      } else if (mode === 'front') {
+        front.style.display = 'flex';
+        back.style.display = 'none';
+      } else if (mode === 'back') {
+        front.style.display = 'none';
+        back.style.display = 'flex';
+      }
+    }
+
+    function setTemplate(tpl) {
+      currentTemplate = tpl;
+      document.getElementById('btnTypeA').classList.toggle('active', tpl === 'A');
+      document.getElementById('btnTypeB').classList.toggle('active', tpl === 'B');
+
+      const bView = document.getElementById('frontTypeB');
+      const aView = document.getElementById('frontTypeA');
+
+      if (tpl === 'A') {
+        bView.style.display = 'none';
+        aView.style.display = 'flex';
+        document.getElementById('cardFront').className = 'paper-card front-type-a';
+      } else {
+        bView.style.display = 'block';
+        aView.style.display = 'none';
+        document.getElementById('cardFront').className = 'paper-card front-type-b';
+      }
+    }
+
+    function setPhotoFilter(filter) {
+      currentFilter = filter;
+      document.getElementById('btnFilterBW').classList.toggle('active', filter === 'bw');
+      document.getElementById('btnFilterWarm').classList.toggle('active', filter === 'warm');
+      document.getElementById('btnFilterNone').classList.toggle('active', filter === 'none');
+
+      const cls = filter === 'bw' ? 'filter-bw' : (filter === 'warm' ? 'filter-warm' : 'filter-none');
+      document.getElementById('frontPhotoImg').className = cls;
+      document.getElementById('frontPhotoImgA').className = cls;
+    }
+
+    function selectPhoto(src, el) {
+      document.querySelectorAll('.photo-thumb').forEach(t => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      document.getElementById('frontPhotoImg').src = src;
+      document.getElementById('frontPhotoImgA').src = src;
+    }
+
+    function handleLocalPhoto(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          selectPhoto(e.target.result, null);
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function openPhotoPicker() {
+      switchTab('design');
+      document.getElementById('localPhotoInput').click();
+    }
+
+    function adjustPhotoSize(val) {
+      document.getElementById('valPhotoH').innerText = val + 'px';
+      document.querySelectorAll('.front-photo-frame').forEach(f => {
+        f.style.height = val + 'px';
+      });
+    }
+
+    // Text sync
+    function syncText(targetId, val) {
+      document.getElementById(targetId).innerText = val;
+    }
+
+    function syncTextHTML(targetId, val) {
+      document.getElementById(targetId).innerHTML = val.replace(/\n/g, '<br>');
+    }
+
+    function syncTextBody(val) {
+      const paras = val.split('\n\n');
+      let html = '';
+      paras.forEach((p, idx) => {
+        const lines = p.split('\n');
+        lines.forEach(l => {
+          html += `<p>${l}</p>`;
+        });
+        if (idx < paras.length - 1) {
+          html += '<div class="back-body-gap"></div>';
+        }
+      });
+      document.getElementById('elBackBody').innerHTML = html;
+    }
+
+    function syncTextParents(val) {
+      const lines = val.split('\n');
+      let html = '';
+      lines.forEach(l => {
+        // highlight last word (name)
+        const parts = l.trim().split(/\s+/);
+        if (parts.length > 1) {
+          const name = parts.pop();
+          html += `<p>${parts.join(' ')} <span class="back-parents-names">${name}</span></p>`;
+        } else {
+          html += `<p>${l}</p>`;
+        }
+      });
+      document.getElementById('elBackParents').innerHTML = html;
+    }
+
+    function changeKoreanFont(fontFamily) {
+      document.getElementById('cardBack').style.fontFamily = fontFamily;
+    }
+
+    function changeEnglishFont(fontFamily) {
+      document.querySelectorAll('.front-names, .front-top-subtitle, .front-date, .front-venue, .monogram-text, .mono-date-row, .mono-names-row, .mono-quote').forEach(el => {
+        el.style.fontFamily = fontFamily;
+      });
+    }
+
+    function setPaperBg(color) {
+      document.querySelectorAll('.paper-card').forEach(c => {
+        c.style.background = color;
+      });
+    }
+
+    function resetDefaults() {
+      if (confirm('모든 디자인 설정을 기본값으로 되돌리시겠습니까?')) {
+        location.reload();
+      }
+    }
+
+    // High-resolution PNG export (300 DPI)
+    async function exportPNG(side) {
+      const target = document.getElementById(side === 'front' ? 'cardFront' : 'cardBack');
+      const filename = side === 'front' ? '청첩장_앞면_105x155mm_300dpi.png' : '청첩장_뒷면_105x155mm_300dpi.png';
+
+      // Scale = 2.95 (420px * 2.95 = 1240px, exact 300 DPI for 105mm)
+      const scale = 2.952;
+
+      const opt = {
+        scale: scale,
+        useCORS: true,
+        backgroundColor: target.style.background || '#FAF8F4',
+        logging: false
+      };
+
+      try {
+        const canvas = await html2canvas(target, opt);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        alert('PNG 저장 중 오류가 발생했습니다: ' + err);
+      }
+    }
+  </script>
+</body>
+</html>

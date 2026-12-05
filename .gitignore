@@ -7,3 +7,6 @@ tools/mockups/
 tools/mockups_clean/
 __pycache__/
 */__pycache__/
+tools/archive/debug_images/
+output/paper_cards/archive/
+output/archive_old/

@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>종이 청첩장 디자인 & 편집 스튜디오 (105mm × 155mm)</title>
+  
+  <!-- Web Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Nothing+You+Could+Do&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,600&family=Gowun+Batang:wght@400;700&family=Maru+Buri:wght@300;400;600&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@400;600&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Local & CDN Kyobo handwriting font */
+    @font-face {
+      font-family: 'KyoboHandwriting2022khn';
+      src: url('fonts/KyoboHandwriting2022khn.woff2') format('woff2'),
+           url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/KyoboHandwriting2022khn.woff2') format('woff2');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-desk: #ECE7DF;
+      --card-bg: #FAF8F4;
+      --ink-dark: #282624;
+      --ink-med: #55504C;
+      --ink-light: #918C86;
+      --border-soft: #DED9D2;
+      --accent: #8E7A6B;
+      --primary: #3B3835;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Gowun Batang', -apple-system, sans-serif;
+      background: var(--bg-desk);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top navigation bar */
+    .top-bar {
+      background: #FFFFFF;
+      border-bottom: 1px solid #DFDBD3;
+      padding: 12px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+
+    .top-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .top-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--primary);
+    }
+
+    .top-badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: #F3EFE8;
+      color: #7A6F64;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .btn-secondary {
+      background: #F4EFEB;
+      color: #4A4540;
+      border-color: #D6D0C5;
+    }
+    .btn-secondary:hover {
+      background: #EAE3D9;
+    }
+
+    .btn-primary {
+      background: #2D2A28;
+      color: #FFFFFF;
+    }
+    .btn-primary:hover {
+      background: #151413;
+    }
+
+    /* Main container */
+    .app-layout {
+      flex: 1;
+      display: flex;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+
+    /* Left: Workspace & Preview */
+    .preview-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 24px;
+      align-items: center;
+      background: radial-gradient(circle at center, #F4F0E8 0%, #E7E2D9 100%);
+    }
+
+    .preview-toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: 30px;
+      border: 1px solid #DFD9CE;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+    }
+
+    .view-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #6C665F;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .view-btn.active {
+      background: #3B3835;
+      color: white;
+    }
+
+    /* Cards display container */
+    .cards-row {
+      display: flex;
+      gap: 36px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .card-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #6D6861;
+      letter-spacing: 1px;
+    }
+
+    /* Card physical size: 105mm x 155mm (Screen display: 420px x 620px) */
+    .paper-card {
+      width: 420px;
+      height: 620px;
+      background: var(--card-bg);
+      border-radius: 2px;
+      position: relative;
+      box-shadow: 0 16px 36px rgba(50, 45, 40, 0.12), 0 3px 10px rgba(0,0,0,0.05);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      border: 1px solid #ECE7DF;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      user-select: none;
+    }
+
+    .paper-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: radial-gradient(rgba(0,0,0,0.02) 1px, transparent 0);
+      background-size: 8px 8px;
+      pointer-events: none;
+    }
+
+    /* Editable Text Fields */
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 3px;
+      transition: background 0.2s, box-shadow 0.2s;
+      cursor: text;
+      user-select: text;
+    }
+
+    [contenteditable="true"]:hover {
+      background: rgba(142, 122, 107, 0.1);
+      box-shadow: 0 0 0 2px rgba(142, 122, 107, 0.3);
+    }
+
+    [contenteditable="true"]:focus {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* --------------------------------------------------------
+       TEMPLATE R: New Reference Style (Asymmetric Handwriting)
+       -------------------------------------------------------- */
+    .front-ref-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+
+    .front-ref-header {
+      width: 250px;
+      text-align: left;
+      font-family: 'Caveat', 'Ink Free', 'Segoe Script', cursive;
+      font-size: 16px;
+      font-weight: 500;
+      font-style: italic;
+      transform: skewX(-10deg);
+      transform-origin: left bottom;
+      color: var(--ink-dark);
+      margin-top: 10px;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .front-ref-photo-frame {
+      width: 250px;
+      height: 350px;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+      position: relative;
+      background: #F0ECE4;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+      margin: 0 auto;
+    }
+
+    .front-ref-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.3s;
+    }
+
+    .front-ref-bottom {
+      width: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .front-ref-from {
+      font-family: 'Caveat', 'Ink Free', 'Segoe Script', cursive;
+      font-size: 13px;
+      font-style: italic;
+      transform: skewX(-10deg);
+      transform-origin: right bottom;
+      color: var(--ink-med);
+      text-align: right;
+      padding-right: 6px;
+      margin-bottom: -2px;
+    }
+
+    .front-ref-names {
+      font-family: 'Caveat', 'Ink Free', 'Segoe Script', cursive;
+      font-size: 19px;
+      font-weight: 600;
+      font-style: italic;
+      transform: skewX(-10deg);
+      transform-origin: right bottom;
+      color: var(--ink-dark);
+      text-align: right;
+      letter-spacing: 0.3px;
+    }
+
+    /* --------------------------------------------------------
+       TEMPLATE B: Editorial Minimalist
+       -------------------------------------------------------- */
+    .front-type-b {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .front-top-subtitle {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 13px;
+      letter-spacing: 5px;
+      color: var(--ink-med);
+      margin-top: 15px;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .front-photo-frame {
+      width: 200px;
+      height: 275px;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+      position: relative;
+      background: #F0ECE4;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+      margin: 10px auto;
+    }
+
+    .front-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.3s;
+    }
+
+    .front-names {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: var(--ink-dark);
+      line-height: 1.35;
+    }
+
+    .front-date {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      color: var(--ink-med);
+      margin-top: 6px;
+    }
+
+    .front-venue {
+      font-family: 'Cormorant Garamond', 'Georgia', serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--ink-light);
+    }
+
+    /* Photo filter presets */
+    .filter-bw {
+      filter: grayscale(100%) contrast(112%) sepia(8%);
+    }
+    .filter-warm {
+      filter: sepia(18%) saturate(105%) contrast(104%);
+    }
+    .filter-none {
+      filter: none;
+    }
+
+    /* Back Card Styles (Pinterest Editorial 4-Tier Layout) */
+    .back-card {
+      text-align: center;
+      padding: 24px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .back-body {
+      font-size: 10px;
+      line-height: 1.8;
+      color: var(--ink-dark);
+      letter-spacing: 0.2px;
+      margin-bottom: 2px;
+    }
+    .back-body p { margin: 1px 0; }
+    .back-body-gap { height: 6px; }
+
+    .back-parents {
+      font-size: 10px;
+      line-height: 1.7;
+      letter-spacing: 0.4px;
+      color: var(--ink-dark);
+      margin: 4px 0;
+    }
+    .back-parents-names { font-weight: 700; }
+
+    /* Heart QR Container */
+    .back-heart-qr-wrapper {
+      margin: 4px auto;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .back-heart-qr-img {
+      width: 106px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      filter: drop-shadow(0 3px 6px rgba(40, 35, 30, 0.08));
+      transition: transform 0.2s;
+    }
+    .back-heart-qr-img:hover {
+      transform: scale(1.03);
+    }
+
+    .back-heart-caption {
+      font-size: 8.5px;
+      color: #6C665F;
+      letter-spacing: 2px;
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    /* Venue & Transportation */
+    .back-details {
+      margin-top: 2px;
+      font-size: 9.5px;
+      line-height: 1.5;
+    }
+
+    .back-date-time {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-dark);
+      margin: 0 0 2px;
+    }
+
+    .back-venue-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-dark);
+      margin: 0 0 1px;
+    }
+
+    .back-venue-addr {
+      font-size: 8.5px;
+      color: var(--ink-med);
+      margin: 0;
+    }
+
+    .back-divider {
+      width: 150px;
+      height: 1px;
+      background: #E5DFD5;
+      margin: 5px auto;
+    }
+
+    .back-transport {
+      font-size: 8px;
+      line-height: 1.55;
+      text-align: left;
+      width: 270px;
+      margin: 0 auto;
+    }
+
+    .trans-row {
+      display: flex;
+      gap: 5px;
+      margin: 1px 0;
+    }
+
+    .trans-lbl {
+      font-weight: 600;
+      color: var(--ink-dark);
+      width: 38px;
+      flex-shrink: 0;
+    }
+
+    .trans-bar {
+      color: #D6D0C5;
+      flex-shrink: 0;
+    }
+
+    .trans-val {
+      color: var(--ink-med);
+    }
+
+    .back-footer-brand {
+      font-family: 'Ink Free', cursive, sans-serif;
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: #A8A29A;
+      margin-top: 4px;
+    }
+
+    /* Right: Control Sidebar */
+    .editor-sidebar {
+      width: 440px;
+      background: #FFFFFF;
+      border-left: 1px solid #DFDBD3;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.02);
+    }
+
+    .tabs-header {
+      display: flex;
+      border-bottom: 1px solid #EDE8E0;
+      background: #FAF8F5;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 14px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7A746D;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .tab-content {
+      padding: 24px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4A4642;
+      margin-bottom: 8px;
+      display: block;
+      letter-spacing: -0.2px;
+    }
+
+    .form-hint {
+      font-size: 11px;
+      color: #948E87;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .segmented-control {
+      display: flex;
+      gap: 6px;
+      background: #F3EFE9;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .segment-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6C665F;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .segment-btn.active {
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+
+    /* Photo selection gallery */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .photo-thumb {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      position: relative;
+    }
+
+    .photo-thumb.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(142, 122, 107, 0.4);
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .file-upload-box {
+      margin-top: 10px;
+      border: 2px dashed #D6D0C5;
+      padding: 14px;
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      background: #FAF8F5;
+      transition: all 0.2s;
+      display: block;
+    }
+
+    .file-upload-box:hover {
+      border-color: var(--accent);
+      background: #F5EFE8;
+    }
+
+    .file-upload-box input {
+      display: none;
+    }
+
+    .text-input, textarea, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #D6D0C5;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink-dark);
+      background: #FFFFFF;
+    }
+
+    .text-input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(142, 122, 107, 0.2);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+      line-height: 1.5;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+    }
+    .slider-val {
+      font-size: 11px;
+      color: #6C665F;
+      width: 38px;
+      text-align: right;
+    }
+
+    /* Print media styling: 105mm x 155mm 규격 */
+    @page {
+      size: 105mm 155mm;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .top-bar, .editor-sidebar, .preview-toolbar, .card-label {
+        display: none !important;
+      }
+      .preview-pane {
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        overflow: visible !important;
+      }
+      .cards-row {
+        gap: 0 !important;
+        display: block !important;
+      }
+      .card-wrapper {
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .paper-card {
+        width: 105mm !important;
+        height: 155mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        page-break-after: always !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 8mm 6mm !important;
+      }
+      .paper-card:last-child {
+        page-break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="top-title">
+      <h1>종이 청첩장 디자인 & 편집 스튜디오</h1>
+      <span class="top-badge">105mm × 155mm (110×160 봉투 맞춤)</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-secondary" onclick="exportPNG('front')">앞면 PNG 다운로드 (300 DPI)</button>
+      <button class="btn btn-secondary" onclick="exportPNG('back')">뒷면 PNG 다운로드 (300 DPI)</button>
+      <button class="btn btn-primary" onclick="window.print()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        인쇄 / PDF 저장 (105×155mm)
+      </button>
+    </div>
+  </header>
+
+  <!-- Application Layout -->
+  <div class="app-layout">
+    
+    <!-- Left: Preview Canvas -->
+    <main class="preview-pane">
+      <div class="preview-toolbar">
+        <button class="view-btn active" onclick="switchView('both', this)">앞면 + 뒷면 함께 보기</button>
+        <button class="view-btn" onclick="switchView('front', this)">앞면만 크게 보기</button>
+        <button class="view-btn" onclick="switchView('back', this)">뒷면만 크게 보기</button>
+      </div>
+
+      <div class="cards-row" id="cardsContainer">
+        
+        <!-- FRONT CARD -->
+        <div class="card-wrapper" id="wrapFront">
+          <div class="card-label">FRONT (앞면)</div>
+          <div class="paper-card" id="cardFront">
+            
+            <!-- TEMPLATE R: New Reference Style (Handwriting top-left & bottom) -->
+            <div id="frontTypeR" class="front-ref-container">
+              <div class="front-ref-header">
+                <span id="elRefDate" contenteditable="true">13 Feb, 2027</span>
+              </div>
+              
+              <div class="front-ref-photo-frame" onclick="openPhotoPicker()">
+                <img id="frontPhotoImgR" src="img/gallery/02.jpg" class="filter-none" alt="Wedding Couple">
+              </div>
+
+              <div class="front-ref-bottom">
+                <div class="front-ref-from" id="elRefFrom" contenteditable="true">from</div>
+                <div class="front-ref-names" id="elRefNames" contenteditable="true">Sanghyun and Gagyeong</div>
+              </div>
+            </div>
+
+            <!-- TEMPLATE B: Editorial Style -->
+            <div id="frontTypeB" class="front-type-b" style="display: none;">
+              <div class="front-top-subtitle" id="elFrontSubtitle" contenteditable="true">OUR WEDDING DAY</div>
+              
+              <div class="front-photo-frame" onclick="openPhotoPicker()">
+                <img id="frontPhotoImg" src="img/gallery/02.jpg" class="filter-none" alt="Wedding Couple">
+              </div>
+
+              <div class="front-bottom">
+                <div class="front-names" id="elFrontNames" contenteditable="true">
+                  PARK SANGHYUN<br>LEE GAGYEONG
+                </div>
+                <div class="front-date" id="elFrontDate" contenteditable="true">
+                  February 13, 2027  Sat  12:10 PM
+                </div>
+                <div class="front-venue" id="elFrontVenue" contenteditable="true">
+                  Villa de Amor Wonju, Le Bleu Ciel Hall
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- BACK CARD -->
+        <div class="card-wrapper" id="wrapBack">
+          <div class="card-label">BACK (뒷면)</div>
+          <div class="paper-card back-card" id="cardBack">
+            
+            <!-- 1. Top Greeting -->
+            <div class="back-body" id="elBackBody" contenteditable="true">
+              <p>처음 한눈에 반했던 순간부터</p>
+              <p>그동안 쌓아왔던 기억과 추억들</p>
+              <p>그리고 앞으로 그려나갈 미래까지</p>
+              <p>평생을 친구이자 부부, 그리고 가족으로</p>
+              <p>함께 걸어가고자 합니다.</p>
+              <div class="back-body-gap"></div>
+              <p style="font-weight: 600;">사랑하는 사람과 평생을 약속하는 시작의 날,</p>
+              <p style="font-weight: 600;">귀한 걸음으로 함께해 주시어 축복해 주세요.</p>
+            </div>
+
+            <!-- 2. Parents -->
+            <div class="back-parents" id="elBackParents" contenteditable="true">
+              <p>박금용 · 손선미  의 아들   <span class="back-parents-names">상현</span></p>
+              <p>이종봉 · 문태숙  의 딸     <span class="back-parents-names">가경</span></p>
+            </div>
+
+            <!-- 3. Heart QR Code (User Requested) -->
+            <div class="back-heart-qr-wrapper">
+              <img src="img/qr_heart.png" id="elBackHeartQR" class="back-heart-qr-img" alt="Heart Mobile QR">
+            </div>
+
+            <!-- 4. Ceremony Details & Location -->
+            <div class="back-details" id="elBackDetails" contenteditable="true">
+              <div class="back-date-time">2027년 2월 13일 토요일 오후 12시 10분</div>
+              <div class="back-venue-title">원주 빌라드아모르 4층 르블루씨엘홀</div>
+              <div class="back-venue-addr">강원특별자치도 원주시 북원로 2888 (우산동 14-2)</div>
+            </div>
+
+            <div class="back-divider"></div>
+
+            <div class="back-transport" id="elBackTransport" contenteditable="true">
+              <div class="trans-row"><span class="trans-lbl">오시는 길</span><span class="trans-bar">|</span><span class="trans-val">영동고속도로 원주 IC에서 횡성 방향 30m 우측</span></div>
+              <div class="trans-row"><span class="trans-lbl">대중교통</span><span class="trans-bar">|</span><span class="trans-val">원주시외버스터미널 · 원주역에서 시내버스 이용 (장양초 하차)</span></div>
+              <div class="trans-row"><span class="trans-lbl">주차안내</span><span class="trans-bar">|</span><span class="trans-val">웨딩홀 전용 무료 주차장 (동시 2,000대 무료 주차)</span></div>
+              <div class="trans-row"><span class="trans-lbl">문의전화</span><span class="trans-bar">|</span><span class="trans-val">010-5367-1784</span></div>
+            </div>
+
+            <div class="back-footer-brand">Sanghyun & Gagyeong</div>
+
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Right: Settings Sidebar -->
+    <aside class="editor-sidebar">
+      
+      <!-- Tabs -->
+      <div class="tabs-header">
+        <button class="tab-btn active" onclick="switchTab('design', this)">디자인 & 사진</button>
+        <button class="tab-btn" onclick="switchTab('text', this)">문구 편집</button>
+        <button class="tab-btn" onclick="switchTab('font', this)">폰트 & 간격</button>
+      </div>
+
+      <!-- TAB 1: 디자인 & 사진 -->
+      <div class="tab-content active" id="tab-design">
+        
+        <div class="form-group">
+          <label class="form-label">앞면 디자인 템플릿</label>
+          <div class="segmented-control">
+            <button class="segment-btn active" id="btnTypeR" onclick="setTemplate('R')">새 레퍼런스 스타일</button>
+            <button class="segment-btn" id="btnTypeB" onclick="setTemplate('B')">에디토리얼 스타일</button>
+          </div>
+          <div class="form-hint">새 레퍼런스 스타일은 <strong>사진 상단 좌측 날짜(13 Feb, 2027) + 사진 하단 from & 영문 이름</strong>으로 구성된 트렌디한 감성 레이아웃입니다.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">사진 색감 필터</label>
+          <div class="segmented-control">
+            <button class="segment-btn active" id="btnFilterNone" onclick="setPhotoFilter('none')">원본 컬러</button>
+            <button class="segment-btn" id="btnFilterWarm" onclick="setPhotoFilter('warm')">따뜻한 필름</button>
+            <button class="segment-btn" id="btnFilterBW" onclick="setPhotoFilter('bw')">클래식 흑백</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">웨딩 사진 선택</label>
+          <div class="photo-grid">
+            <div class="photo-thumb active" onclick="selectPhoto('img/gallery/02.jpg', this)">
+              <img src="img/gallery/02.jpg" alt="02">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/17.jpg', this)">
+              <img src="img/gallery/17.jpg" alt="17">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/20.jpg', this)">
+              <img src="img/gallery/20.jpg" alt="20">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/01.jpg', this)">
+              <img src="img/gallery/01.jpg" alt="01">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/04.jpg', this)">
+              <img src="img/gallery/04.jpg" alt="04">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/08.jpg', this)">
+              <img src="img/gallery/08.jpg" alt="08">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/09.jpg', this)">
+              <img src="img/gallery/09.jpg" alt="09">
+            </div>
+            <div class="photo-thumb" onclick="selectPhoto('img/gallery/14.jpg', this)">
+              <img src="img/gallery/14.jpg" alt="14">
+            </div>
+          </div>
+
+          <label class="file-upload-box" for="localPhotoInput">
+            <input type="file" id="localPhotoInput" accept="image/*" onchange="handleLocalPhoto(this)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <div style="font-size: 12px; font-weight: 600; color: #5C564F;">내 컴퓨터에서 사진 불러오기</div>
+            <div class="form-hint">클릭하거나 사진 파일을 여기에 끌어다 놓으세요</div>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">사진 세로 크기 조절</label>
+          <div class="slider-row">
+            <input type="range" id="sliderPhotoH" min="280" max="400" value="350" oninput="adjustPhotoSize(this.value)">
+            <span class="slider-val" id="valPhotoH">350px</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: 문구 편집 -->
+      <div class="tab-content" id="tab-text">
+        <div class="form-group">
+          <label class="form-label">카드 텍스트 직접 수정 안내</label>
+          <div class="form-hint" style="background: #F8F5F0; padding: 10px; border-radius: 6px; border: 1px solid #ECE7DE;">
+            💡 <strong>꿀팁:</strong> 왼쪽 미리보기 카드에 보이는 <strong>모든 글씨를 마우스로 직접 클릭</strong>해서 키보드로 바로 타이핑하고 수정하실 수 있습니다!
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">앞면 상단 손글씨 날짜</label>
+          <input type="text" class="text-input" id="inpRefDate" value="13 Feb, 2027" oninput="syncText('elRefDate', this.value)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">앞면 하단 영문 이름</label>
+          <input type="text" class="text-input" id="inpRefNames" value="Sanghyun and Gagyeong" oninput="syncText('elRefNames', this.value)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 예식 일시 및 장소</label>
+          <input type="text" class="text-input" value="2027년 2월 13일 토요일 오후 12시 10분" oninput="document.querySelector('.back-date-time').innerText = this.value">
+        </div>
+        <div class="form-group">
+          <label class="form-label">웨딩홀 및 주소</label>
+          <input type="text" class="text-input" value="원주 빌라드아모르 4층 르블루씨엘홀" oninput="document.querySelector('.back-venue-title').innerText = this.value">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 초대 인사말 (시/메시지)</label>
+          <textarea class="text-input" id="inpBackBody" rows="7" oninput="syncTextBody(this.value)">처음 한눈에 반했던 순간부터
+그동안 쌓아왔던 기억과 추억들
+그리고 앞으로 그려나갈 미래까지
+평생을 친구이자 부부, 그리고 가족으로
+함께 걸어가고자 합니다.
+
+사랑하는 사람과 평생을 약속하는 시작의 날,
+귀한 걸음으로 함께해 주시어 축복해 주세요.</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 부모님 성함</label>
+          <textarea class="text-input" id="inpBackParents" rows="2" oninput="syncTextParents(this.value)">박금용 · 손선미 의 장남 상현&#10;이종봉 · 문태숙 의 장녀 가경</textarea>
+        </div>
+
+      </div>
+
+      <!-- TAB 3: 폰트 & 서체 -->
+      <div class="tab-content" id="tab-font">
+        
+        <div class="form-group">
+          <label class="form-label">앞면 영문 손글씨 서체</label>
+          <select id="selScriptFont" onchange="changeScriptFont(this.value)">
+            <option value="'Caveat', cursive">Caveat (자연스럽고 감각적인 필기체 - 추천)</option>
+            <option value="'Ink Free', cursive">Ink Free (또박또박한 잉크 펜 손글씨)</option>
+            <option value="'Segoe Script', cursive">Segoe Script (우아한 클래식 필기체)</option>
+            <option value="'Nothing You Could Do', cursive">Nothing You Could Do (캐주얼 감성)</option>
+            <option value="'Nanum Pen Script', cursive">나눔 손글씨 펜체</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">뒷면 한글 서체</label>
+          <select id="selKoreanFont" onchange="changeKoreanFont(this.value)">
+            <option value="'Gowun Batang', serif">고운 바탕 (단정하고 고급스러운 클래식)</option>
+            <option value="'KyoboHandwriting2022khn', cursive">교보손글씨 2022 (모바일 청첩장 동일 손글씨)</option>
+            <option value="'Maru Buri', serif">마루 부리 (정갈한 현대적 명조)</option>
+            <option value="'Nanum Myeongjo', serif">나눔명조</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">용지 배경 색상 톤</label>
+          <div class="segmented-control">
+            <button class="segment-btn active" onclick="setPaperBg('#FAF8F4')">내추럴 웜화이트</button>
+            <button class="segment-btn" onclick="setPaperBg('#F6F2EC')">앤틱 크림</button>
+            <button class="segment-btn" onclick="setPaperBg('#FFFFFF')">순백색</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 30px;">
+          <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="resetDefaults()">
+            기본값으로 되돌리기
+          </button>
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- Include html2canvas for 300 DPI PNG export -->
+  <script src="tools/html2canvas.min.js"></script>
+
+  <script>
+    let currentTemplate = 'R';
+    let currentFilter = 'none';
+    let currentPhotoSrc = 'img/gallery/02.jpg';
+
+    function switchTab(tabId, el) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      
+      if (el) el.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+    }
+
+    function switchView(mode, el) {
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      const front = document.getElementById('wrapFront');
+      const back = document.getElementById('wrapBack');
+
+      if (mode === 'both') {
+        front.style.display = 'flex';
+        back.style.display = 'flex';
+      } else if (mode === 'front') {
+        front.style.display = 'flex';
+        back.style.display = 'none';
+      } else if (mode === 'back') {
+        front.style.display = 'none';
+        back.style.display = 'flex';
+      }
+    }
+
+    function setTemplate(tpl) {
+      currentTemplate = tpl;
+      document.getElementById('btnTypeR').classList.toggle('active', tpl === 'R');
+      document.getElementById('btnTypeB').classList.toggle('active', tpl === 'B');
+
+      const rView = document.getElementById('frontTypeR');
+      const bView = document.getElementById('frontTypeB');
+
+      if (tpl === 'R') {
+        rView.style.display = 'flex';
+        bView.style.display = 'none';
+      } else {
+        rView.style.display = 'none';
+        bView.style.display = 'flex';
+      }
+    }
+
+    function setPhotoFilter(filter) {
+      currentFilter = filter;
+      document.getElementById('btnFilterNone').classList.toggle('active', filter === 'none');
+      document.getElementById('btnFilterWarm').classList.toggle('active', filter === 'warm');
+      document.getElementById('btnFilterBW').classList.toggle('active', filter === 'bw');
+
+      const cls = filter === 'bw' ? 'filter-bw' : (filter === 'warm' ? 'filter-warm' : 'filter-none');
+      document.getElementById('frontPhotoImgR').className = cls;
+      document.getElementById('frontPhotoImg').className = cls;
+    }
+
+    function selectPhoto(src, el) {
+      currentPhotoSrc = src;
+      document.querySelectorAll('.photo-thumb').forEach(t => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+
+      document.getElementById('frontPhotoImgR').src = src;
+      document.getElementById('frontPhotoImg').src = src;
+    }
+
+    function handleLocalPhoto(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          selectPhoto(e.target.result, null);
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function openPhotoPicker() {
+      const tabBtn = document.querySelectorAll('.tab-btn')[0];
+      switchTab('design', tabBtn);
+      document.getElementById('localPhotoInput').click();
+    }
+
+    function adjustPhotoSize(val) {
+      document.getElementById('valPhotoH').innerText = val + 'px';
+      document.querySelector('.front-ref-photo-frame').style.height = val + 'px';
+    }
+
+    function syncText(targetId, val) {
+      document.getElementById(targetId).innerText = val;
+    }
+
+    function syncTextHTML(targetId, val) {
+      document.getElementById(targetId).innerHTML = val.replace(/\n/g, '<br>');
+    }
+
+    function syncTextBody(val) {
+      const paras = val.split('\n\n');
+      let html = '';
+      paras.forEach((p, idx) => {
+        const lines = p.split('\n');
+        lines.forEach(l => {
+          html += `<p>${l}</p>`;
+        });
+        if (idx < paras.length - 1) {
+          html += '<div class="back-body-gap"></div>';
+        }
+      });
+      document.getElementById('elBackBody').innerHTML = html;
+    }
+
+    function syncTextParents(val) {
+      const lines = val.split('\n');
+      let html = '';
+      lines.forEach(l => {
+        const parts = l.trim().split(/\s+/);
+        if (parts.length > 1) {
+          const name = parts.pop();
+          html += `<p>${parts.join(' ')} <span class="back-parents-names">${name}</span></p>`;
+        } else {
+          html += `<p>${l}</p>`;
+        }
+      });
+      document.getElementById('elBackParents').innerHTML = html;
+    }
+
+    function changeScriptFont(fontFamily) {
+      document.getElementById('elRefDate').style.fontFamily = fontFamily;
+      document.getElementById('elRefFrom').style.fontFamily = fontFamily;
+      document.getElementById('elRefNames').style.fontFamily = fontFamily;
+    }
+
+    function changeKoreanFont(fontFamily) {
+      document.getElementById('cardBack').style.fontFamily = fontFamily;
+    }
+
+    function setPaperBg(color) {
+      document.querySelectorAll('.paper-card').forEach(c => {
+        c.style.background = color;
+      });
+    }
+
+    function resetDefaults() {
+      if (confirm('모든 디자인 설정을 기본값으로 되돌리시겠습니까?')) {
+        location.reload();
+      }
+    }
+
+    // High-resolution PNG export (300 DPI)
+    async function exportPNG(side) {
+      const target = document.getElementById(side === 'front' ? 'cardFront' : 'cardBack');
+      const filename = side === 'front' ? '청첩장_앞면_105x155mm_300dpi.png' : '청첩장_뒷면_105x155mm_300dpi.png';
+
+      const scale = 2.952; // 420px * 2.952 = 1240px (105mm at 300 DPI)
+
+      const opt = {
+        scale: scale,
+        useCORS: true,
+        backgroundColor: target.style.background || '#FAF8F4',
+        logging: false
+      };
+
+      try {
+        const canvas = await html2canvas(target, opt);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        alert('PNG 저장 중 오류가 발생했습니다: ' + err);
+      }
+    }
+  </script>
+</body>
+</html>
