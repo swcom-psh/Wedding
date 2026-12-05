@@ -19,7 +19,8 @@
 * {
   box-sizing: border-box;
   margin: 0;
-  padding: 0
+  padding: 0;
+  touch-action: pan-x pan-y
 }
 
 html {
@@ -49,6 +50,17 @@ img {
   overflow: hidden;
   box-shadow: 0 0 40px rgba(0, 0, 0, .4);
   touch-action: pan-x pan-y;
+}
+
+.intro,
+.intro *,
+.sec:not(.detail):not(.guestbook),
+.sec:not(.detail):not(.guestbook) *,
+.sheet,
+.sheet *,
+footer,
+footer * {
+  touch-action: pan-y;
 }
 
 .sec {
@@ -560,10 +572,14 @@ img {
   padding-bottom: 50px
 }
 
+.track,
+.track * {
+  touch-action: pan-y
+}
+
 .track {
   display: flex;
   transition: transform .6s var(--ease);
-  touch-action: pan-y
 }
 
 .slide {
@@ -1031,6 +1047,11 @@ button.stamp:active {
   }
 }
 
+#lightbox,
+#lightbox * {
+  touch-action: none
+}
+
 #lightbox button {
   position: absolute;
   background: rgba(0, 0, 0, .35);
@@ -1042,7 +1063,7 @@ button.stamp:active {
   font-size: 28px;
   line-height: 1;
   cursor: pointer;
-  touch-action: pan-x pan-y
+  touch-action: none
 }
 
 #lightbox .lb-close {

@@ -214,8 +214,6 @@
     let stageSwipeX = 0, stageSwipeY = 0, isStageDrag = false, stageAxis = '';
 
     stage.addEventListener('touchstart', (e) => {
-      if (e.target.closest('button')) return;
-
       if (e.touches.length > 1) {
         e.preventDefault();
         isStageDrag = false;
@@ -227,6 +225,7 @@
         lb.style.removeProperty('--bg');
         return;
       }
+      if (e.target.closest('button')) return;
 
       if (e.touches.length === 1) {
         const t = e.touches[0];
@@ -241,9 +240,7 @@
     }, { passive: false });
 
     stage.addEventListener('touchmove', (e) => {
-      if (e.target.closest('button')) return;
-
-      if (e.touches.length > 1) {
+      if (e.touches.length > 1 || (typeof e.scale === 'number' && e.scale !== 1)) {
         e.preventDefault();
         isStageDrag = false;
         stage.style.transition = '';
@@ -251,6 +248,7 @@
         lb.style.removeProperty('--bg');
         return;
       }
+      if (e.target.closest('button')) return;
 
       if (e.touches.length === 1 && isStageDrag) {
         const t = e.touches[0];
@@ -832,43 +830,65 @@
   })();
 
   fadeInImages();
-  // 모바일 청첩장 전체(본문 및 갤러리 라이트박스 포함) 확대/축소(핀치 줌 및 더블 탭 확대) 완전 차단
+  // 모바일 청첩장 전체(본문, 라이트박스, 시트 포함 모든 영역) 확대/축소(핀치 줌 및 더블 탭 확대) 캡처 단계 완전 차단
+  const stopEvent = (e) => {
+    if (e.cancelable) e.preventDefault();
+  };
+
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
-    document.addEventListener(type, (e) => {
-      e.preventDefault();
-    }, { passive: false });
+    window.addEventListener(type, stopEvent, { capture: true, passive: false });
+    document.addEventListener(type, stopEvent, { capture: true, passive: false });
   });
 
-  // 두 손가락 이상 터치(핀치) 시작 즉시 차단
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches && e.touches.length > 1) {
-      e.preventDefault();
-    }
-  }, { passive: false });
+  // 두 손가락 이상 터치(핀치) 및 더블 탭 판별용 좌표 추적
+  let tapStartX = 0, tapStartY = 0, tapMoved = false, lastTouchEndTime = 0;
 
-  // 두 손가락 이상 터치 이동(핀치 줌 제스처) 차단
-  document.addEventListener('touchmove', (e) => {
+  window.addEventListener('touchstart', (e) => {
     if (e.touches && e.touches.length > 1) {
-      e.preventDefault();
+      stopEvent(e);
+      tapMoved = true;
+      return;
     }
-  }, { passive: false });
+    if (e.touches && e.touches.length === 1) {
+      tapStartX = e.touches[0].clientX;
+      tapStartY = e.touches[0].clientY;
+      tapMoved = false;
+    }
+  }, { capture: true, passive: false });
 
-  // 모바일 더블 탭 줌 방지 (300ms 이내 연속 탭)
-  let lastTouchEndTime = 0;
-  document.addEventListener('touchend', (e) => {
-    const now = Date.now();
-    if (now - lastTouchEndTime <= 300) {
-      if (!e.target.closest('input, textarea, select, button, a, label, summary')) {
-        e.preventDefault();
+  window.addEventListener('touchmove', (e) => {
+    if ((e.touches && e.touches.length > 1) || (typeof e.scale === 'number' && e.scale !== 1)) {
+      stopEvent(e);
+      tapMoved = true;
+      return;
+    }
+    if (!tapMoved && e.touches && e.touches.length === 1) {
+      if (Math.hypot(e.touches[0].clientX - tapStartX, e.touches[0].clientY - tapStartY) > 14) {
+        tapMoved = true;
       }
     }
-    lastTouchEndTime = now;
-  }, { passive: false });
+  }, { capture: true, passive: false });
 
-  // PC/트랙패드 Ctrl+휠 확대 차단
-  document.addEventListener('wheel', (e) => {
-    if (e.ctrlKey) {
-      e.preventDefault();
+  window.addEventListener('touchend', (e) => {
+    if (e.touches && e.touches.length > 0) {
+      stopEvent(e);
+      return;
     }
-  }, { passive: false });
+    const now = Date.now();
+    if (!tapMoved && e.changedTouches && e.changedTouches.length === 1) {
+      if (now - lastTouchEndTime <= 420) {
+        if (!e.target.closest('input, textarea, select, button, a')) {
+          stopEvent(e);
+        }
+      }
+      lastTouchEndTime = now;
+    }
+  }, { capture: true, passive: false });
+
+  // PC/트랙패드 Ctrl/Cmd+휠 확대 차단
+  window.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      stopEvent(e);
+    }
+  }, { capture: true, passive: false });
 })();
