@@ -197,6 +197,19 @@ footer * {
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35))
 }
 
+/* 카드 원본의 작은 잉크 점을 종이색으로 덮고, 예식장 글씨는 위에 표시 */
+.date-card::after {
+  content: '';
+  position: absolute;
+  left: 77.8%;
+  top: 62.9%;
+  width: 1%;
+  height: 1%;
+  background: #ece1cc;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .parents {
   /* 부모님 성함 · 관계 · 이름을 세 칸으로 나눠 두 줄의 위치를 맞춤 */
   display: grid;
@@ -824,6 +837,7 @@ footer {
 
 .card-venue {
   position: absolute;
+  z-index: 2;
   left: 0;
   right: 0;
   top: 62.8%;
