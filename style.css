@@ -1270,7 +1270,8 @@ body.locked {
   scroll-snap-type: x mandatory;
   scroll-behavior: auto;
   margin: 0;
-  padding: 18px 20% 26px;
+  padding: 18px 14% 26px;
+  align-items: center;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
@@ -1281,11 +1282,25 @@ body.locked {
   -webkit-touch-callout: none;
 }
 
-.gb-list.dragging {
-  cursor: grabbing;
+.gb-list.dragging { cursor: grabbing; }
+
+.gb-list.dragging, .gb-list.settling {
   scroll-behavior: auto;
   scroll-snap-type: none;
 }
+
+.gb-list:focus-visible { outline: 1px solid var(--light); outline-offset: -4px; }
+
+.gb-position {
+  margin: -8px 0 16px;
+  color: var(--light);
+  opacity: .75;
+  font: 12px/1.5 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .12em;
+}
+
+.gb-nav[hidden], .gb-position[hidden] { display: none; }
 
 .gb-list::-webkit-scrollbar {
   display: none
@@ -1294,6 +1309,7 @@ body.locked {
 .gb-list .gb-card {
   flex: 0 0 100%;
   scroll-snap-align: center;
+  scroll-snap-stop: always;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

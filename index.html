@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Nothing+You+Could+Do&family=Reenie+Beanie&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=49">
+  <link rel="stylesheet" href="style.css?v=50">
 </head>
 
 <body>
@@ -196,13 +196,14 @@
         <button type="button" class="gb-nav prev" id="gb-prev" aria-label="이전 방명록 카드" hidden>
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <div class="gb-list" id="gb-list" aria-live="polite">
+        <div class="gb-list" id="gb-list" role="region" aria-label="축하 메시지. 좌우로 넘겨서 읽어보세요" tabindex="0">
           <p class="gb-empty">방명록을 불러오는 중이에요...</p>
         </div>
         <button type="button" class="gb-nav next" id="gb-next" aria-label="다음 방명록 카드" hidden>
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
+      <p class="gb-position" id="gb-position" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       <div class="gb-actions reveal">
         <button type="button" class="gb-btn" id="gb-write">작성하기</button>
         <button type="button" class="gb-btn" id="gb-all">전체보기</button>
@@ -259,7 +260,7 @@
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="img/gallery/gallery.js?v=ff39e7ed"></script>
-  <script src="script.js?v=45"></script>
+  <script src="script.js?v=46"></script>
 </body>
 
 </html>

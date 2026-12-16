@@ -577,45 +577,75 @@
       </article>`;
     }
 
-    // 좌우 화살표 버튼 가시성 및 활성화 상태 갱신
-    function updateNav() {
-      if (!prevBtn || !nextBtn) return;
-      const cards = list.querySelectorAll('.gb-card');
-      if (cards.length <= 1) {
-        prevBtn.hidden = true;
-        nextBtn.hidden = true;
-        return;
-      }
-      prevBtn.hidden = false;
-      nextBtn.hidden = false;
-      const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth - 4);
-      const isStart = list.scrollLeft <= 4;
-      const isEnd = list.scrollLeft >= maxScroll;
-      prevBtn.disabled = isStart;
-      nextBtn.disabled = isEnd;
-      prevBtn.setAttribute('aria-disabled', String(isStart));
-      nextBtn.setAttribute('aria-disabled', String(isEnd));
-    }
+    const position = $('gb-position');
+    let targetIndex = null, activeIndex = 0, settleTimer, scrollFrame;
+    let isDown = false, startX = 0, scrollStart = 0, hasDragged = false;
 
-    // 화살표 버튼 클릭 시 카드 1장 너비만큼 부드럽게 스크롤
+    function cards() { return [...list.querySelectorAll('.gb-card')]; }
+    function cardLeft(card) {
+      return clamp(card.offsetLeft + card.offsetWidth / 2 - list.clientWidth / 2,
+        0, Math.max(0, list.scrollWidth - list.clientWidth));
+    }
+    function nearestIndex() {
+      const all = cards();
+      return all.reduce((best, card, i) =>
+        Math.abs(cardLeft(card) - list.scrollLeft) < Math.abs(cardLeft(all[best]) - list.scrollLeft) ? i : best, 0);
+    }
+    function updateNav() {
+      const all = cards(), index = nearestIndex();
+      activeIndex = index;
+      prevBtn.hidden = nextBtn.hidden = all.length <= 1;
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index >= all.length - 1;
+      prevBtn.setAttribute('aria-disabled', String(prevBtn.disabled));
+      nextBtn.setAttribute('aria-disabled', String(nextBtn.disabled));
+      position.hidden = all.length <= 1;
+      const text = all.length ? `${index + 1} / ${all.length}` : '';
+      if (position.textContent !== text) position.textContent = text;
+    }
+    function settle() {
+      if (isDown) return;
+      targetIndex = null;
+      list.classList.remove('settling');
+      updateNav();
+    }
+    function goTo(index, smooth = true) {
+      const all = cards();
+      if (!all.length) return;
+      targetIndex = clamp(index, 0, all.length - 1);
+      list.scrollTo({ left: cardLeft(all[targetIndex]), behavior: smooth && !reduceMotion ? 'smooth' : 'instant' });
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 180);
+    }
     function scrollStep(dir) {
-      const firstCard = list.querySelector('.gb-card');
-      const cards = list.querySelectorAll('.gb-card');
-      const step = firstCard ? (firstCard.offsetWidth + 14) : 260;
-      const curIdx = Math.round(list.scrollLeft / step);
-      const nextIdx = clamp(curIdx + dir, 0, Math.max(0, cards.length - 1));
-      list.scrollTo({ left: nextIdx * step, behavior: reduceMotion ? 'auto' : 'smooth' });
+      goTo((targetIndex ?? nearestIndex()) + dir);
       haptic(10);
     }
-    if (prevBtn) prevBtn.addEventListener('click', () => scrollStep(-1));
-    if (nextBtn) nextBtn.addEventListener('click', () => scrollStep(1));
-    list.addEventListener('scroll', updateNav, { passive: true });
-    window.addEventListener('resize', updateNav);
+    prevBtn.addEventListener('click', () => scrollStep(-1));
+    nextBtn.addEventListener('click', () => scrollStep(1));
+    list.addEventListener('scroll', () => {
+      cancelAnimationFrame(scrollFrame);
+      scrollFrame = requestAnimationFrame(updateNav);
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 160);
+    }, { passive: true });
+    list.addEventListener('keydown', (e) => {
+      if (e.target !== list || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'Home') goTo(0);
+      else if (e.key === 'End') goTo(cards().length - 1);
+      else scrollStep(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+    new ResizeObserver(() => {
+      if (isDown) return;
+      goTo(targetIndex ?? activeIndex, false);
+      updateNav();
+    }).observe(list);
 
-    // PC 마우스 드래그로 가로 넘기기 (모바일 터치는 브라우저 네이티브 가로 스크롤/스냅 사용)
-    let isDown = false, startX = 0, scrollStart = 0, hasDragged = false;
+    // Touch and trackpad keep native scrolling; only mouse dragging needs assistance.
     list.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.gb-del')) return;
+      targetIndex = null;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return;
       isDown = true;
       hasDragged = false;
       startX = e.clientX;
@@ -625,43 +655,37 @@
     list.addEventListener('pointermove', (e) => {
       if (!isDown || e.pointerType !== 'mouse') return;
       const dist = e.clientX - startX;
-      if (Math.abs(dist) > 5) {
-        hasDragged = true;
-        list.classList.add('dragging');
-      }
+      if (!hasDragged && Math.abs(dist) <= 5) return;
+      hasDragged = true;
+      list.classList.remove('settling');
+      list.classList.add('dragging');
       list.scrollLeft = scrollStart - dist;
     });
     const endDrag = (e) => {
       if (!isDown) return;
       isDown = false;
-      list.classList.remove('dragging');
+      if (hasDragged) {
+        // Keep snap off until smooth settling ends, avoiding an instant jump on release.
+        list.classList.add('settling');
+        list.classList.remove('dragging');
+        goTo(nearestIndex());
+      }
       try { list.releasePointerCapture(e.pointerId); } catch (_) {}
       setTimeout(() => { hasDragged = false; }, 0);
     };
     list.addEventListener('pointerup', endDrag);
     list.addEventListener('pointercancel', endDrag);
-    // 드래그 중 실수로 카드 내 클릭 방지
+    list.addEventListener('lostpointercapture', endDrag);
     list.addEventListener('click', (e) => {
-      if (hasDragged) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      if (hasDragged) { e.preventDefault(); e.stopPropagation(); }
     }, true);
-
-    // PC 마우스 휠로 가로 스크롤
-    list.addEventListener('wheel', (e) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (e.deltaY !== 0) {
-        const canLeft = e.deltaY < 0 && list.scrollLeft > 2;
-        const canRight = e.deltaY > 0 && list.scrollLeft < list.scrollWidth - list.clientWidth - 2;
-        if (canLeft || canRight) {
-          e.preventDefault();
-          list.scrollBy({ left: e.deltaY * 1.5, behavior: 'auto' });
-        }
-      }
-    }, { passive: false });
+    list.addEventListener('wheel', () => { targetIndex = null; }, { passive: true });
 
     function render() {
+      clearTimeout(settleTimer);
+      targetIndex = null;
+      activeIndex = 0;
+      list.classList.remove('dragging', 'settling');
       updateCardKinds(items);
       if (!items.length) {
         list.innerHTML = '<p class="gb-empty">첫 번째 축하 메시지를 남겨주세요 ♥</p>';
@@ -685,6 +709,7 @@
         render();
       } catch (e) {
         list.innerHTML = '<p class="gb-empty">방명록을 불러오지 못했어요. 잠시 후 다시 열어주세요.</p>';
+        updateNav();
       }
     }
 
