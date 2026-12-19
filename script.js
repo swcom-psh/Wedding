@@ -531,7 +531,6 @@
     const writeSheet = $('gb-write-sheet'), allSheet = $('gb-all-sheet'), delSheet = $('gb-del-sheet');
     const form = $('gb-form'), delForm = $('gb-del-form');
     const F = form.elements, D = delForm.elements;   // form.name 은 폼 자체 이름이라 입력칸은 elements 로 접근
-    const PREVIEW = 20;             // 본문에 가로로 보여줄 글 수
     let items = [], delId = null;
 
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -690,10 +689,11 @@
       if (!items.length) {
         list.innerHTML = '<p class="gb-empty">첫 번째 축하 메시지를 남겨주세요 ♥</p>';
       } else {
-        list.innerHTML = items.slice(0, PREVIEW).map(card).join('');
+        list.innerHTML = items.map(card).join('');
         list.scrollLeft = 0;
       }
       grid.innerHTML = items.length ? items.map(card).join('') : '<p class="gb-empty dark">아직 남겨진 글이 없어요</p>';
+      $('gb-all-title').textContent = `방명록 ${items.length}개`;
       $('gb-all').hidden = items.length <= 1;
       requestAnimationFrame(updateNav);
     }
