@@ -36,7 +36,7 @@
     guestbookToken: 'wd2027-k8Xp3mQ7vNa2LrT9', // apps-script/Code.gs 의 TOKEN 과 같은 값
     bgm: 'audio/bgm.m4a?v=2',                      // 배경음악 파일 (비우면 버튼 숨김)
     galleryFirst: 12,                          // 갤러리 처음에 보여줄 사진 수 (3장 × 4줄)
-    sliderAutoMs: 5000,                        // 안내사항 카드 자동 넘김 간격 (0이면 끔)
+    sliderAutoMs: 0,                           // 안내사항은 직접 넘겨 읽기 (0이면 자동 넘김 끔)
   };
 
   // ===== 공통 도우미 =====
@@ -72,6 +72,44 @@
       requestAnimationFrame(() => { html.style.scrollBehavior = prev; });
     },
   };
+
+  // 모든 팝업에서 배경 접근을 막고 키보드 포커스를 안에 유지해요.
+  const ModalFocus = (() => {
+    let active = null, blocked = [];
+    const focusable = () => active ? $$('button, a[href], input, textarea, select, [tabindex]', active)
+      .filter((el) => !el.disabled && el.tabIndex >= 0 && !el.closest('[inert]') && el.getClientRects().length) : [];
+    function release() {
+      active = null;
+      blocked.forEach(([el, inert]) => { el.inert = inert; });
+      blocked = [];
+    }
+    function activate(el, preferred) {
+      release();
+      active = el;
+      el.tabIndex = -1;
+      (preferred || focusable()[0] || el).focus({ preventScroll: true });
+      blocked = [...document.body.children].filter((node) => node !== el && !node.contains(el))
+        .map((node) => [node, node.inert]);
+      blocked.forEach(([node]) => { node.inert = true; });
+    }
+    function restore(opener, fallback = $('gb-write')) {
+      release();
+      const target = opener?.isConnected && !opener.closest('[aria-hidden="true"]') ? opener : fallback;
+      target?.focus({ preventScroll: true });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (!active || e.key !== 'Tab') return;
+      const controls = focusable(), first = controls[0], last = controls[controls.length - 1];
+      if (!first) { e.preventDefault(); active.focus(); return; }
+      if (!controls.includes(document.activeElement) || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus();
+      }
+    }, true);
+    document.addEventListener('focusin', (e) => {
+      if (active && !active.contains(e.target)) (focusable()[0] || active).focus({ preventScroll: true });
+    });
+    return { activate, restore, release };
+  })();
 
   // ===== 스크롤 등장 애니메이션 =====
   const Motion = (() => {
@@ -158,7 +196,7 @@
   // ===== 사진 크게 보기 (넘기기 · 끌어서 닫기 · 확대 차단) =====
   const Lightbox = (() => {
     const lb = $('lightbox'), stage = lb.querySelector('.lb-stage'), img = lb.querySelector('img'), count = lb.querySelector('.lb-count');
-    let cur = 0, isOpen = false;
+    let cur = 0, isOpen = false, opener = null;
 
     const preload = (i) => { const p = photos[(i + photos.length) % photos.length]; if (p) new Image().src = fullSrc(p); };
 
@@ -175,6 +213,7 @@
     function open(i, fromEl) {
       if (isOpen) return;
       isOpen = true;
+      opener = fromEl || document.activeElement;
       show(i);
       // 누른 썸네일 위치에서 커지듯이 열리게
       if (fromEl) {
@@ -185,18 +224,19 @@
       ScrollLock.lock();
       lb.classList.add('open');
       lb.setAttribute('aria-hidden', 'false');
+      ModalFocus.activate(lb, lb.querySelector('.lb-close'));
       history.pushState({ lb: 1 }, '');            // 휴대폰 뒤로가기 버튼으로 닫히게
     }
 
     function close(fromPop) {
       if (!isOpen) return;
       isOpen = false;
+      ModalFocus.restore(opener);
       lb.classList.remove('open');
       lb.setAttribute('aria-hidden', 'true');
       stage.style.transform = ''; lb.style.removeProperty('--bg');
       ScrollLock.unlock();
       if (!fromPop && history.state && history.state.lb) history.back();
-      const t = Gallery.thumbs()[cur]; if (t) t.focus({ preventScroll: true });
     }
     addEventListener('popstate', () => { if (isOpen) close(true); });
 
@@ -499,39 +539,66 @@
 
   // ===== 아래에서 올라오는 창 (방명록 글쓰기·전체보기·삭제) =====
   const Sheet = (() => {
-    let openEl = null;
-    function open(el) {
-      if (openEl) close(true);
-      openEl = el;
-      ScrollLock.lock();
+    const stack = [], session = `${Date.now()}-${Math.random()}`;
+    let closing = false;
+    function open(el, opener = document.activeElement) {
+      if (closing || stack.some((entry) => entry.el === el)) return;
+      const previous = stack[stack.length - 1];
+      if (!previous) ScrollLock.lock();
+      stack.push({ el, opener });
       el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
-      history.pushState({ sheet: 1 }, '');
-      const first = el.querySelector('input, textarea');
-      if (first) setTimeout(() => first.focus({ preventScroll: true }), 350);
+      ModalFocus.activate(el, el.querySelector('[data-initial-focus], input, textarea, h3[tabindex]'));
+      if (previous) {
+        previous.el.classList.remove('open'); previous.el.setAttribute('aria-hidden', 'true');
+      }
+      history.pushState({ ...history.state, sheet: stack.length, sheetSession: session }, '');
     }
-    function close(fromPop) {
-      if (!openEl) return;
-      const el = openEl; openEl = null;
-      el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
-      ScrollLock.unlock();
-      if (fromPop !== true && history.state && history.state.sheet) history.back();
+    function unwind(depth) {
+      if (depth >= stack.length) return;
+      ModalFocus.release();
+      let opener;
+      while (stack.length > depth) {
+        const entry = stack.pop(); opener = entry.opener;
+        entry.el.classList.remove('open'); entry.el.setAttribute('aria-hidden', 'true');
+      }
+      const previous = stack[stack.length - 1];
+      if (previous) {
+        previous.el.classList.add('open'); previous.el.setAttribute('aria-hidden', 'false');
+        ModalFocus.activate(previous.el, opener?.isConnected && previous.el.contains(opener) ? opener : null);
+      } else {
+        ScrollLock.unlock();
+        ModalFocus.restore(opener);
+      }
     }
+    function closeThrough(el) {
+      if (!stack.length || closing) return;
+      const index = stack.findIndex((entry) => entry.el === el);
+      const depth = index < 0 ? stack.length - 1 : index;
+      if (history.state?.sheetSession === session && history.state.sheet === stack.length) {
+        closing = true;
+        history.go(depth - stack.length);
+      } else unwind(depth);
+    }
+    const close = () => closeThrough(null);
     $$('.sheet').forEach((el) => {
       el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) close(); });
     });
-    addEventListener('popstate', () => { if (openEl) close(true); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && openEl) close(); });
-    return { open, close };
+    addEventListener('popstate', (e) => {
+      closing = false;
+      unwind(e.state?.sheetSession === session ? (e.state.sheet || 0) : 0);
+    });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && stack.length) { e.preventDefault(); close(); } });
+    return { open, close, closeThrough };
   })();
 
   // ===== 방명록 =====
   (function Guestbook() {
     const list = $('gb-list'), grid = $('gb-grid');
     const prevBtn = $('gb-prev'), nextBtn = $('gb-next');
-    const writeSheet = $('gb-write-sheet'), allSheet = $('gb-all-sheet'), delSheet = $('gb-del-sheet');
+    const writeSheet = $('gb-write-sheet'), allSheet = $('gb-all-sheet'), delSheet = $('gb-del-sheet'), readSheet = $('gb-read-sheet');
     const form = $('gb-form'), delForm = $('gb-del-form');
     const F = form.elements, D = delForm.elements;   // form.name 은 폼 자체 이름이라 입력칸은 elements 로 접근
-    let items = [], delId = null;
+    let items = [], delId = null, readId = null;
 
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (t) => { const d = new Date(t); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
@@ -567,8 +634,9 @@
     function card(it) {
       const kind = cardKindMap.get(it.id) || GB_KINDS[0];
       return `<article class="gb-card ${kind}" data-id="${esc(it.id)}">
-        <button type="button" class="gb-del" aria-label="${esc(it.name)}님의 글 삭제">×</button>
-        <div class="gb-body">
+        <button type="button" class="gb-read" aria-label="${esc(it.name)}님의 축하 메시지 전문 보기"><span>전문 보기</span></button>
+        <button type="button" class="gb-del" aria-label="${esc(it.name)}님의 글 삭제">삭제</button>
+        <div class="gb-body" aria-hidden="true">
           <p class="gb-text">${esc(it.message).replace(/\n/g, '<br>')}</p>
           <p class="gb-name">- ${esc(it.name)} -</p>
           <p class="gb-date">${fmt(it.time)}</p>
@@ -644,18 +712,18 @@
     // Touch and trackpad keep native scrolling; only mouse dragging needs assistance.
     list.addEventListener('pointerdown', (e) => {
       targetIndex = null;
-      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.gb-del')) return;
       isDown = true;
       hasDragged = false;
       startX = e.clientX;
       scrollStart = list.scrollLeft;
-      try { list.setPointerCapture(e.pointerId); } catch (_) {}
     });
     list.addEventListener('pointermove', (e) => {
       if (!isDown || e.pointerType !== 'mouse') return;
       const dist = e.clientX - startX;
       if (!hasDragged && Math.abs(dist) <= 5) return;
       hasDragged = true;
+      try { list.setPointerCapture(e.pointerId); } catch (_) {}
       list.classList.remove('settling');
       list.classList.add('dragging');
       list.scrollLeft = scrollStart - dist;
@@ -722,7 +790,7 @@
     const len = form.querySelector('.gb-len'), msgEl = form.querySelector('.gb-msg'), submit = form.querySelector('[type=submit]');
     F.message.addEventListener('input', () => { len.textContent = `${F.message.value.length} / 300`; });
     F.pw.addEventListener('input', () => { F.pw.value = F.pw.value.replace(/\D/g, '').slice(0, 4); });
-    $('gb-write').addEventListener('click', () => { msgEl.textContent = ''; Sheet.open(writeSheet); });
+    $('gb-write').addEventListener('click', (e) => { msgEl.textContent = ''; Sheet.open(writeSheet, e.currentTarget); });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = F.name.value.trim(), message = F.message.value.trim(), pw = F.pw.value;
@@ -745,15 +813,33 @@
     });
 
     // 전체보기
-    $('gb-all').addEventListener('click', () => Sheet.open(allSheet));
+    $('gb-all').addEventListener('click', (e) => Sheet.open(allSheet, e.currentTarget));
+
+    // 카드에서는 미리 보고, 전문은 줄 수 제한 없이 읽어요.
+    document.addEventListener('click', (e) => {
+      const button = e.target.closest('.gb-read'); if (!button) return;
+      const id = button.closest('.gb-card').dataset.id;
+      const item = items.find((it) => String(it.id) === id); if (!item) return;
+      readId = item.id;
+      $('gb-read-title').textContent = '축하 메시지';
+      $('gb-read-message').textContent = item.message;
+      $('gb-read-name').textContent = `${item.name} 드림`;
+      $('gb-read-date').textContent = fmt(item.time);
+      readSheet.querySelector('.gb-reading').scrollTop = 0;
+      Sheet.open(readSheet, button);
+    });
 
     // 삭제 (작성할 때 정한 비밀번호로)
     const delMsg = delForm.querySelector('.gb-msg'), delBtn = delForm.querySelector('[type=submit]');
+    function openDelete(id, opener) {
+      delId = id;
+      delForm.reset(); delMsg.textContent = '';
+      Sheet.open(delSheet, opener);
+    }
+    $('gb-read-delete').addEventListener('click', (e) => openDelete(readId, e.currentTarget));
     document.addEventListener('click', (e) => {
       const b = e.target.closest('.gb-del'); if (!b) return;
-      delId = b.closest('.gb-card').dataset.id;
-      delForm.reset(); delMsg.textContent = '';
-      Sheet.open(delSheet);
+      openDelete(b.closest('.gb-card').dataset.id, b);
     });
     delForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -762,8 +848,8 @@
       try {
         const j = await post({ action: 'delete', id: delId, pw: D.pw.value });
         if (!j.ok) throw new Error(j.error || '');
-        items = items.filter((it) => it.id !== delId); render();
-        Sheet.close(); toast('글이 삭제되었어요');
+        items = items.filter((it) => String(it.id) !== String(delId)); render();
+        Sheet.closeThrough(readSheet); toast('글이 삭제되었어요');
       } catch (err) {
         delMsg.textContent = err.message && err.message !== 'Failed to fetch' ? err.message : '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.';
       } finally {
@@ -779,7 +865,7 @@
   })();
 
   // ===== 배경음악 =====
-  // 페이지 진입 시 자동재생 시도 및 모바일 첫 터치/스크롤 즉시 재생
+  // 음악 버튼을 누른 경우에만 재생하고, 실제 재생 상태를 표시해요.
   (function Bgm() {
     if (!CFG.bgm) return;
     const a = $('bgm'), btn = $('bgm-btn');
@@ -787,56 +873,42 @@
     if (!a.src || !a.src.includes('audio/bgm.m4a')) a.src = CFG.bgm;
     a.volume = TARGET;
     btn.hidden = false;
-    let wantPlay = true, started = false, resume = false;
+    let wantPlay = false, resume = false, pending = false;
 
     const sync = () => {
       btn.classList.toggle('on', !a.paused);
-      if (!a.paused) started = true;
+      btn.setAttribute('aria-pressed', String(!a.paused));
+      btn.querySelector('.bgm-label').textContent = pending && wantPlay ? '불러오는 중' : a.paused ? '음악 켜기' : '음악 끄기';
     };
     a.addEventListener('play', sync);
     a.addEventListener('pause', sync);
 
-    function play() {
-      if (started && !a.paused) return Promise.resolve();
-      a.volume = TARGET;
-      return a.play().then(() => {
-        started = true;
-        cleanup();
-        sync();
-      });
+    async function play() {
+      if (pending || !wantPlay) return;
+      pending = true; btn.setAttribute('aria-busy', 'true'); sync();
+      try {
+        a.volume = TARGET;
+        await a.play();
+        if (!wantPlay || document.hidden) a.pause();
+      } catch (_) {
+        if (wantPlay && !document.hidden) toast('음악을 재생하지 못했어요. 다시 눌러주세요.');
+        wantPlay = false;
+      } finally {
+        pending = false; btn.removeAttribute('aria-busy'); sync();
+      }
     }
-
-    const evs = ['touchstart', 'pointerdown', 'scroll', 'wheel', 'touchmove', 'keydown', 'click'];
-    const onInteract = (e) => {
-      if (started || !wantPlay || (e && e.target.closest('#bgm-btn'))) return;
-      play().catch(() => { });
-    };
-    const cleanup = () => {
-      evs.forEach((t) => window.removeEventListener(t, onInteract, { capture: true, passive: true }));
-      evs.forEach((t) => document.removeEventListener(t, onInteract, { capture: true, passive: true }));
-    };
-    evs.forEach((t) => window.addEventListener(t, onInteract, { capture: true, passive: true }));
-    evs.forEach((t) => document.addEventListener(t, onInteract, { capture: true, passive: true }));
-
-    // 1) 즉시 자동재생 시도 (자동재생 허용 환경 / 웹뷰)
-    play().catch(() => { });
-
-    // 2) 로드 완료 및 페이지 표시 시점에 재시도
-    window.addEventListener('load', () => { if (!started) play().catch(() => { }); }, { once: true });
-    window.addEventListener('pageshow', () => { if (!started) play().catch(() => { }); }, { once: true });
-    document.addEventListener('DOMContentLoaded', () => { if (!started) play().catch(() => { }); }, { once: true });
-    document.addEventListener('WeixinJSBridgeReady', () => { if (!started) play().catch(() => { }); }, { once: true });
+    sync();
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       haptic();
-      if (a.paused) {
+      if (!wantPlay) {
         wantPlay = true;
-        a.volume = TARGET;
-        play().catch(() => { });
+        play();
       } else {
-        wantPlay = false;
+        wantPlay = false; resume = false;
         a.pause();
+        sync();
       }
     });
 
@@ -844,13 +916,13 @@
     if ('BroadcastChannel' in window) {
       const ch = new BroadcastChannel('wedding-bgm'), me = Math.random().toString(36).slice(2);
       a.addEventListener('play', () => ch.postMessage(me));
-      ch.onmessage = (e) => { if (e.data !== me && !a.paused) { resume = false; a.pause(); } };
+      ch.onmessage = (e) => { if (e.data !== me) { wantPlay = false; resume = false; a.pause(); sync(); } };
     }
 
     // 홈 화면으로 나가거나 탭을 바꾸면 멈췄다가, 돌아오면 이어서 재생
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { resume = !a.paused; a.pause(); }
-      else if (resume && wantPlay) play().catch(() => { });
+      if (document.hidden) { resume = wantPlay; a.pause(); }
+      else if (resume && wantPlay) { resume = false; play(); }
     });
   })();
 
