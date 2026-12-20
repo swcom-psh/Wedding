@@ -1463,7 +1463,7 @@ body.locked {
 }
 
 .letter .gb-body {
-  inset: 19% 11% 8%
+  inset: 19% 11% 14%
 }
 
 .ribbon .gb-body, .card-1 .gb-body {
@@ -1494,7 +1494,7 @@ body.locked {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  font-family: 'Nanum Pen Script', var(--hand);
+  font-family: var(--hand);
   font-size: 8.6cqw;
   font-weight: 400;
   line-height: 1.5;
@@ -1514,7 +1514,7 @@ body.locked {
 .gb-name {
   flex-shrink: 0;
   margin-top: 4%;
-  font-family: 'Nanum Pen Script', var(--hand);
+  font-family: var(--hand);
   font-size: 6.6cqw;
   font-weight: 400;
   color: #4a3427;
@@ -1523,8 +1523,8 @@ body.locked {
 
 .gb-date {
   flex-shrink: 0;
-  font-family: var(--serif);
-  font-size: max(12px, 4cqw);
+  font-family: var(--hand);
+  font-size: max(16px, 4cqw);
   opacity: .65;
   letter-spacing: 0.02em;
 }
@@ -1538,8 +1538,7 @@ body.locked {
   border-radius: 50%;
   background: rgba(58, 42, 32, .08);
   color: #6b5446;
-  font: 12px/1 var(--serif);
-  line-height: 1;
+  font: 22px/1 Arial, sans-serif;
   cursor: pointer
 }
 
@@ -1779,7 +1778,7 @@ body.locked {
   padding: 16px 22px calc(24px + env(safe-area-inset-bottom));
 }
 
-.gb-grid .gb-text { flex: 0 0 auto; font: 16px/1.6 var(--serif); -webkit-line-clamp: 3; }
+.gb-grid .gb-text { flex: 0 0 auto; font: 22px/1.4 var(--hand); -webkit-line-clamp: 3; }
 .gb-grid .gb-del { top: 0; right: 0; background: rgba(244, 239, 230, .95); }
 .gb-grid .gb-name {
   margin-top: auto;
@@ -1790,7 +1789,7 @@ body.locked {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.gb-grid .gb-date { font-size: 12px; line-height: 1.5; opacity: 1; }
+.gb-grid .gb-date { font-size: 16px; line-height: 1.35; opacity: 1; }
 
 /* 전문은 고정 비율 카드에서 분리해 긴 글과 줄바꿈을 모두 보여줘요. */
 .gb-reading {
@@ -1803,22 +1802,23 @@ body.locked {
 #gb-read-message {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 18px/1.9 var(--serif);
+  font: 24px/1.65 var(--hand);
   color: #3a2a20;
 }
 
 .gb-reading-name { margin-top: 28px; font: 25px/1.5 var(--hand); text-align: right; overflow-wrap: anywhere; }
-.gb-reading-date { font-size: 13px; text-align: right; color: #6b5446; }
+.gb-reading-date { font: 17px/1.5 var(--hand); text-align: right; color: #6b5446; }
 .gb-delete-message {
   display: block;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
   margin: 22px 0 0 auto;
-  padding: 8px 16px;
-  border: 1px solid rgba(109, 22, 32, .25);
-  border-radius: 8px;
-  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(109, 22, 32, .08);
   color: var(--wine);
-  font: 14px/1.5 var(--serif);
+  font: 22px/1 Arial, sans-serif;
   cursor: pointer;
 }
 

@@ -635,7 +635,7 @@
       const kind = cardKindMap.get(it.id) || GB_KINDS[0];
       return `<article class="gb-card ${kind}" data-id="${esc(it.id)}">
         <button type="button" class="gb-read" aria-label="${esc(it.name)}님의 축하 메시지 전문 보기"><span>전문 보기</span></button>
-        <button type="button" class="gb-del" aria-label="${esc(it.name)}님의 글 삭제">삭제</button>
+        <button type="button" class="gb-del" aria-label="${esc(it.name)}님의 글 삭제">×</button>
         <div class="gb-body" aria-hidden="true">
           <p class="gb-text">${esc(it.message).replace(/\n/g, '<br>')}</p>
           <p class="gb-name">- ${esc(it.name)} -</p>
