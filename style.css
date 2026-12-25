@@ -1033,23 +1033,25 @@ button.stamp:active {
   transform: scale(.88)
 }
 
-#lightbox img {
-  max-width: 100vw;
-  max-height: 86vh;
-  max-height: 86dvh;
-  object-fit: contain;
-  -webkit-user-drag: none;
-  user-select: none;
+.lb-photo {
   pointer-events: none;
-  transform-origin: center center;
   will-change: transform
 }
 
-#lightbox img.slide-l {
+.lb-photo img {
+  width: 100vw;
+  height: 86vh;
+  height: 86dvh;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-select: none
+}
+
+.lb-photo.slide-l {
   animation: lbInL .35s var(--ease)
 }
 
-#lightbox img.slide-r {
+.lb-photo.slide-r {
   animation: lbInR .35s var(--ease)
 }
 

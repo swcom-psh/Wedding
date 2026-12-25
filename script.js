@@ -60,6 +60,7 @@
   }
 
   // 배경 스크롤 잠금 (iOS 에서도 뒤 페이지가 움직이지 않게 위치를 고정했다가 되돌림)
+  // 본문을 고정하면 scrollY가 0이 되므로 팝업은 lock() 전에 pushState로 원래 위치를 남겨요.
   const ScrollLock = {
     y: 0,
     lock() { this.y = scrollY; document.body.style.top = `-${this.y}px`; document.body.classList.add('locked'); },
@@ -195,18 +196,36 @@
 
   // ===== 사진 크게 보기 (넘기기 · 끌어서 닫기 · 확대 차단) =====
   const Lightbox = (() => {
-    const lb = $('lightbox'), stage = lb.querySelector('.lb-stage'), img = lb.querySelector('img'), count = lb.querySelector('.lb-count');
+    const lb = $('lightbox'), stage = lb.querySelector('.lb-stage'), count = lb.querySelector('.lb-count');
     let cur = 0, isOpen = false, opener = null;
 
     const preload = (i) => { const p = photos[(i + photos.length) % photos.length]; if (p) new Image().src = fullSrc(p); };
 
     function show(i, dir = 0) {
       cur = (i + photos.length) % photos.length;
-      const src = fullSrc(photos[cur]);
+      const photo = photos[cur];
       count.textContent = `${cur + 1} / ${photos.length}`;
-      img.classList.remove('slide-l', 'slide-r');
-      if (dir) { void img.offsetWidth; img.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
-      img.src = src;
+
+      // 같은 img의 주소만 바꾸면 로딩 중에 이전 사진이 남아요.
+      // 사진마다 새 미리보기를 띄우고, 넘김 애니메이션은 바깥쪽에서 이어가요.
+      const frame = document.createElement('div');
+      frame.className = 'lb-photo';
+      if (dir) frame.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+      const preview = new Image();
+      preview.alt = `웨딩 사진 ${cur + 1}`;
+      preview.src = thumbSrc(photo);
+      frame.append(preview);
+      stage.replaceChildren(frame);
+
+      const full = new Image();
+      full.alt = preview.alt;
+      full.onload = () => {
+        if (isOpen && frame.parentNode === stage) preview.replaceWith(full);
+      };
+      full.onerror = () => {
+        if (isOpen && frame.parentNode === stage) toast('원본 사진을 불러오지 못했어요');
+      };
+      full.src = fullSrc(photo);
       preload(cur + 1); preload(cur - 1);
     }
 
@@ -221,11 +240,11 @@
         lb.style.setProperty('--ox', `${r.left + r.width / 2}px`);
         lb.style.setProperty('--oy', `${r.top + r.height / 2}px`);
       }
+      history.pushState({ lb: 1 }, '');            // 휴대폰 뒤로가기 버튼으로 닫히게
       ScrollLock.lock();
       lb.classList.add('open');
       lb.setAttribute('aria-hidden', 'false');
       ModalFocus.activate(lb, lb.querySelector('.lb-close'));
-      history.pushState({ lb: 1 }, '');            // 휴대폰 뒤로가기 버튼으로 닫히게
     }
 
     function close(fromPop) {
@@ -544,14 +563,14 @@
     function open(el, opener = document.activeElement) {
       if (closing || stack.some((entry) => entry.el === el)) return;
       const previous = stack[stack.length - 1];
-      if (!previous) ScrollLock.lock();
       stack.push({ el, opener });
+      history.pushState({ ...history.state, sheet: stack.length, sheetSession: session }, '');
+      if (!previous) ScrollLock.lock();
       el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
       ModalFocus.activate(el, el.querySelector('[data-initial-focus], input, textarea, h3[tabindex]'));
       if (previous) {
         previous.el.classList.remove('open'); previous.el.setAttribute('aria-hidden', 'true');
       }
-      history.pushState({ ...history.state, sheet: stack.length, sheetSession: session }, '');
     }
     function unwind(depth) {
       if (depth >= stack.length) return;
@@ -974,7 +993,7 @@
     const now = Date.now();
     if (!tapMoved && e.changedTouches && e.changedTouches.length === 1) {
       if (now - lastTouchEndTime <= 420) {
-        if (!e.target.closest('input, textarea, select, button, a')) {
+        if (!e.target.closest('input, textarea, select, button, a, .lb-stage')) {
           stopEvent(e);
         }
       }
